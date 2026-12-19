@@ -6,11 +6,13 @@
 data/*
 !data/README.md
 
-# Models, experiment tracking and run outputs
-models/
-mlruns/
-mlartifacts/
-outputs/
+# Models, experiment tracking and run outputs. The leading slash anchors each
+# folder to the repository root: a bare `models/` would also hide the
+# src/uplift_targeting/models/ package.
+/models/
+/mlruns/
+/mlartifacts/
+/outputs/
 *.pkl
 *.pickle
 *.joblib
@@ -28,7 +30,7 @@ outputs/
 *.key
 
 # Working notes: how the project was planned, not part of the deliverable
-working-notes/
+/working-notes/
 
 # ---------------------------------------------------------------------------
 # Python
@@ -37,11 +39,11 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .eggs/
-build/
-dist/
-.venv/
-venv/
-env/
+/build/
+/dist/
+/.venv/
+/venv/
+/env/
 
 # Tests, linters, coverage
 .pytest_cache/
