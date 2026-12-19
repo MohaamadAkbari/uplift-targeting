@@ -1,6 +1,6 @@
 # Problem brief: who should get the campaign email?
 
-*Phase 0 · 18 December 2026 · Decisions D01–D19 in the [decision log](decision_log.md) · Numbers from
+*Phase 0 · 18 December 2026 · Decisions D01–D27 in the [decision log](decision_log.md) · Numbers from
 [`reports/preliminary_check.md`](../reports/preliminary_check.md) (`make preliminary`)*
 
 ## 1. The business and the decision
@@ -30,9 +30,11 @@ rank customers by how much the email *changes* their behaviour (their uplift), n
 We keep 30% of what a customer spends. An email costs $0.10. Emailed customers get a 10% discount on what they buy,
 so we keep 20% of their spend (D03). These values are illustrative, not from a real retailer.
 
-With the discount, **emailing everyone loses money**. Per customer, the men's email changes profit by −$0.011
-[−$0.079, +$0.054] and the women's by −$0.080 [−$0.143, −$0.021]. Without the discount, the men's email earns +$0.131
-[+$0.049, +$0.216]. We keep the discount as the main case and report the no-discount case beside it (D04).
+With the discount, **emailing everyone doesn't pay** (D21). Per customer, emailing everyone changes profit by
+−$0.046 [−$0.108, +$0.009]: no evidence of a gain. The women's email alone loses money (−$0.080 [−$0.143, −$0.021]);
+the men's is about break-even (−$0.011 [−$0.079, +$0.054]). Without the discount, emailing everyone earns +$0.079
+[+$0.007, +$0.144], and the men's email +$0.131. We keep the discount as the main case and report the no-discount case
+beside it (D04).
 
 ## 4. What success means
 
@@ -47,7 +49,8 @@ With the discount, **emailing everyone loses money**. Per customer, the men's em
 
 ## 5. What the data already tells us
 
-- Both emails work on behaviour: the men's email raises spend by $0.77 per customer, the women's by $0.42.
+- The email works on behaviour: it lifts conversions by 0.50 points [+0.35, +0.64] and spend by $0.60 per customer.
+  It just doesn't lift profit enough to pay for the email and the discount, when sent to everyone.
 - Profit is rare and concentrated. Only 578 of 64,000 customers bought (0.90%), and their purchases are all of the
   profit. A 30% held-out test would keep only about 37 buyers who got no email. That is why we judge on all
   customers (D09, D17).

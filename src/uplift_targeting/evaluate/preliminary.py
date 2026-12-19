@@ -19,6 +19,7 @@ N_BOOT = 2000
 SEED = 0
 TEST_SHARE = 0.30  # the held-out share rejected by D09
 HISTORY_BANDS = ([0, 100, 250, 500, np.inf], ["under $100", "$100-250", "$250-500", "$500+"])
+ANY_EMAIL = "Any email"  # both emails pooled against no email: the main comparison (D02)
 SEGMENTS = {"newbie": "New customer (newbie)", "channel": "Purchase channel", "history_band": "Past spend"}
 
 
@@ -30,6 +31,21 @@ def fmt(iv: Interval) -> str:
     return f"{iv.estimate:+.3f} [{iv.low:+.3f}, {iv.high:+.3f}]"
 
 
+def fmt_points(iv: Interval) -> str:
+    """A difference in rates, in percentage points."""
+    return f"{100 * iv.estimate:+.2f} [{100 * iv.low:+.2f}, {100 * iv.high:+.2f}]"
+
+
+def treated(df: pd.DataFrame, email: str) -> pd.Series:
+    """Rows that got `email`; ANY_EMAIL selects both emails."""
+    return df["emailed"] if email == ANY_EMAIL else df["arm"] == email
+
+
+def uplift(df: pd.DataFrame, email: str, column: str, seed: int = SEED) -> Interval:
+    """Mean of `column` for customers who got `email`, minus its mean for customers who got none."""
+    return diff_in_means(df.loc[treated(df, email), column], df.loc[df.arm == CONTROL, column], N_BOOT, seed)
+
+
 def with_profit(df: pd.DataFrame, econ: Economics) -> pd.DataFrame:
     out = df.copy()
     out["profit"] = customer_profit(out["spend"], out["emailed"], econ)
@@ -37,8 +53,7 @@ def with_profit(df: pd.DataFrame, econ: Economics) -> pd.DataFrame:
 
 
 def profit_uplift(df: pd.DataFrame, email: str, econ: Economics, seed: int = SEED) -> Interval:
-    d = with_profit(df, econ)
-    return diff_in_means(d.loc[d.arm == email, "profit"], d.loc[d.arm == CONTROL, "profit"], N_BOOT, seed)
+    return uplift(with_profit(df, econ), email, "profit", seed)
 
 
 def arm_table(df: pd.DataFrame, econ: Economics) -> pd.DataFrame:
@@ -91,16 +106,19 @@ def build_report(df: pd.DataFrame, econ: Economics) -> str:
         )
     lines += [
         "",
-        "## Uplift per email, against no email",
+        "## Uplift against no email",
         "",
-        "| Email | Spend uplift | Profit uplift, 10% discount | Profit uplift, no discount |",
-        "| --- | ---: | ---: | ---: |",
+        f"*{ANY_EMAIL}* pools both emails: the main comparison (D02). Conversion uplift is in percentage points.",
+        "",
+        f"| Email | Conversion uplift (points) | Spend uplift | Profit uplift, {econ.discount_rate:.0%} discount "
+        "| Profit uplift, no discount |",
+        "| --- | ---: | ---: | ---: | ---: |",
     ]
-    for email in EMAILS:
-        spend = diff_in_means(df.loc[df.arm == email, "spend"], df.loc[df.arm == CONTROL, "spend"], N_BOOT, SEED)
+    for email in (ANY_EMAIL, *EMAILS):
+        name = f"**{email}**" if email == ANY_EMAIL else email
         lines.append(
-            f"| {email} | {fmt(spend)} | {fmt(profit_uplift(df, email, econ))} "
-            f"| {fmt(profit_uplift(df, email, no_discount))} |"
+            f"| {name} | {fmt_points(uplift(df, email, 'conversion'))} | {fmt(uplift(df, email, 'spend'))} "
+            f"| {fmt(profit_uplift(df, email, econ))} | {fmt(profit_uplift(df, email, no_discount))} |"
         )
     lines += [
         "",

@@ -9,10 +9,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import shutil
+import ssl
 import tempfile
 import urllib.request
 from pathlib import Path
 
+import certifi
 import pandas as pd
 
 FILENAME = "hillstorm_no_indices.csv.gz"  # the publisher's spelling
@@ -43,20 +45,35 @@ def verify(path: str | Path) -> Path:
     return path
 
 
+def ssl_context() -> ssl.SSLContext:
+    """The system's trusted roots plus certifi's (D27).
+
+    Python from python.org on macOS ships without trusted roots, so the system context alone fails there. Adding
+    certifi's roots, rather than replacing the system's, keeps working behind proxies that install their own root.
+    """
+    context = ssl.create_default_context()
+    context.load_verify_locations(cafile=certifi.where())
+    return context
+
+
 def download(data_dir: str | Path = DEFAULT_DIR, url: str = URL) -> Path:
-    """Download the file once and verify it. A file that fails the check is never left in place."""
+    """Download the file once and verify it.
+
+    Nothing is left behind on failure: a network error, an interrupted transfer or a failed checksum all delete the
+    partial file (D23).
+    """
     data_dir = Path(data_dir)
     path = data_dir / FILENAME
     if not path.exists():
         data_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=data_dir, suffix=".part", delete=False) as tmp:
             part = Path(tmp.name)
-            with urllib.request.urlopen(url, timeout=60) as response:
-                shutil.copyfileobj(response, tmp)
         try:
+            with urllib.request.urlopen(url, timeout=60, context=ssl_context()) as response, open(part, "wb") as out:
+                shutil.copyfileobj(response, out)
             verify(part)
-        except ValueError:
-            part.unlink()
+        except BaseException:  # also Ctrl-C mid-download
+            part.unlink(missing_ok=True)
             raise
         part.replace(path)
     return verify(path)

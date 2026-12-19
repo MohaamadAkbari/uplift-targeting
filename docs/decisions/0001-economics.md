@@ -36,15 +36,16 @@ run on numbers nobody agreed to.
 
 - **A flat value per conversion ($25) and $0.50 per contact.** Simpler, and works on Criteo too. Rejected: it ignores
   basket size, and it can't charge sure things for the discount, which is the cost uplift modelling exists to avoid.
-- **No discount.** Then emailing everyone is profitable (+$0.131 per customer for the men's email), and targeting only
-  trims waste. Kept as the sensitivity case.
+- **No discount.** Then emailing everyone is profitable (+$0.079 per customer [+$0.007, +$0.144]; +$0.131 for the
+  men's email), and targeting only trims waste. Kept as the sensitivity case.
 - **A 5% discount.** A middle case; not needed once both ends are reported.
 
 ## Consequences
 
-- **Emailing everyone loses money under the main case** (men's −$0.011, women's −$0.080 per customer;
-  `reports/preliminary_check.md`). The email-everyone baseline is therefore below zero. The budget cap (30%) may not
-  bind, because the guardrail can stop sending earlier.
+- **Emailing everyone doesn't pay under the main case** (D21): −$0.046 per customer [−$0.108, +$0.009], no evidence
+  of a gain; the women's email alone loses money (−$0.080 [−$0.143, −$0.021]); `reports/preliminary_check.md`. The
+  email-everyone baseline is therefore at or below zero. The budget cap (30%) may not bind, because the guardrail can
+  stop sending earlier.
 - **The values are illustrative.** Every headline result is reported under both discounts. A conclusion that holds
   under only one is labelled as such.
 - **Spend is heavy-tailed** (578 buyers carry all the profit). Profit estimates are noisy; ADR 0002 decides how

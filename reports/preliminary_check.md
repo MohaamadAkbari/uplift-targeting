@@ -23,12 +23,15 @@ Economics (D03): margin 30% of spend; $0.10 per email; emailed buyers get a 10% 
 | Mens E-Mail | 21,307 | 18.3% | 1.25% | $1.423 | $0.185 |
 | Womens E-Mail | 21,387 | 15.1% | 0.88% | $1.077 | $0.115 |
 
-## Uplift per email, against no email
+## Uplift against no email
 
-| Email | Spend uplift | Profit uplift, 10% discount | Profit uplift, no discount |
-| --- | ---: | ---: | ---: |
-| Mens E-Mail | +0.770 [+0.495, +1.055] | -0.011 [-0.079, +0.054] | +0.131 [+0.049, +0.216] |
-| Womens E-Mail | +0.424 [+0.174, +0.673] | -0.080 [-0.143, -0.021] | +0.027 [-0.048, +0.102] |
+*Any email* pools both emails: the main comparison (D02). Conversion uplift is in percentage points.
+
+| Email | Conversion uplift (points) | Spend uplift | Profit uplift, 10% discount | Profit uplift, no discount |
+| --- | ---: | ---: | ---: | ---: |
+| **Any email** | +0.50 [+0.35, +0.64] | +0.597 [+0.357, +0.813] | -0.046 [-0.108, +0.009] | +0.079 [+0.007, +0.144] |
+| Mens E-Mail | +0.68 [+0.50, +0.87] | +0.770 [+0.495, +1.055] | -0.011 [-0.079, +0.054] | +0.131 [+0.049, +0.216] |
+| Womens E-Mail | +0.31 [+0.15, +0.47] | +0.424 [+0.174, +0.673] | -0.080 [-0.143, -0.021] | +0.027 [-0.048, +0.102] |
 
 ## The four customer types, priced
 

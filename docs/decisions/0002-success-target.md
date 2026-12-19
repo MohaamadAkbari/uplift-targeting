@@ -48,8 +48,8 @@ could and could not detect.
   few for a profit interval.
 - **Conversions as the primary gate.** Less noisy, but conversions ignore basket size and the discount's cost.
   Kept as the secondary gate.
-- **A fixed lift target (for example +20% over emailing everyone).** Emailing everyone loses money under ADR 0001, so
-  a percentage of it isn't meaningful.
+- **A fixed lift target (for example +20% over emailing everyone).** Under ADR 0001, emailing everyone earns about
+  nothing (−$0.046 per customer [−$0.108, +$0.009]), so a percentage of it isn't meaningful.
 - **No target.** Rejected: the project should be able to fail.
 
 ## Consequences

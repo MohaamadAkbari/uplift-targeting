@@ -1,5 +1,8 @@
 import hashlib
+import ssl
+import urllib.error
 
+import certifi
 import pandas as pd
 import pytest
 
@@ -73,3 +76,24 @@ def test_load_names_the_arm_and_flags_email(tmp_path):
 def test_load_refuses_unknown_arms(tmp_path):
     with pytest.raises(ValueError, match="unexpected arms"):
         hillstrom.load(tiny_file(tmp_path, arms=("No E-Mail", "SMS")))
+
+
+def test_download_deletes_the_partial_file_on_a_network_error(tmp_path):
+    target = tmp_path / "raw"
+    missing = (tmp_path / "no-such-file.csv.gz").as_uri()
+    with pytest.raises(urllib.error.URLError):
+        hillstrom.download(target, url=missing)
+    assert list(target.iterdir()) == []
+
+
+def test_ssl_context_adds_certifi_to_the_system_roots():
+    context = hillstrom.ssl_context()
+    assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
+
+    def count(ctx):
+        return ctx.cert_store_stats()["x509_ca"]
+
+    certifi_only = count(ssl.create_default_context(cafile=certifi.where()))
+    system_only = count(ssl.create_default_context())  # can be 0 on a fresh python.org macOS install
+    assert certifi_only > 0
+    assert count(context) >= max(certifi_only, system_only)

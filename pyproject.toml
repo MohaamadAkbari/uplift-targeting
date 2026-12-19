@@ -23,6 +23,7 @@ dependencies = [
     "scikit-learn>=1.5",
     "matplotlib>=3.8",
     "pyyaml>=6",
+    "certifi>=2024.2.2",  # trusted roots for `make data` on a fresh macOS Python (D27)
 ]
 
 [project.optional-dependencies]

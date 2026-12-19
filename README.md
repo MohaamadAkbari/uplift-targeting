@@ -39,9 +39,11 @@ decision layer, deployment, monitoring and iteration.
 From the [problem brief](docs/01_problem_brief.md) and the [preliminary check](reports/preliminary_check.md),
 under the stated economics (30% margin, $0.10 per email, a 10% discount for emailed buyers):
 
-- **Emailing everyone loses money.** Per customer, the men's email changes profit by −$0.011 [−$0.079, +$0.054] and
-  the women's by −$0.080 [−$0.143, −$0.021], because the discount also goes to customers who would have bought
-  anyway. Without the discount, the men's email earns +$0.131. Targeting is the whole game.
+- **Emailing everyone doesn't pay.** The email clearly changes behaviour (conversions +0.50 points
+  [+0.35, +0.64]), but profit from emailing everyone is −$0.046 per customer [−$0.108, +$0.009]: no evidence of a
+  gain, and a clear loss for the women's email (−$0.080 [−$0.143, −$0.021]). The discount also goes to customers who
+  would have bought anyway. Without it, emailing everyone earns +$0.079 [+$0.007, +$0.144]. Targeting is the whole
+  game.
 - **One email is worth +$23.17 to a persuadable and −$11.74 to a sure thing,** so "email the likeliest buyers" is
   expected to lose.
 - **The profit signal is thin:** 578 of 64,000 customers bought (0.90%). Success is therefore judged by cross-fitting

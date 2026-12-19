@@ -8,7 +8,7 @@ and the owner's answers to eight questions. Numbers were checked against the Hil
 
 **The problem is now specific enough to start, and Phase 0 can be finished in one sitting (about 3–4 hours).** The
 owner answered every open question. The data check changed two of the answers: under the chosen economics, emailing
-everyone **loses money**, and the planned success test **would have had too few buyers** to show anything. Both are
+everyone **doesn't pay** (corrected in review, D21: earlier "loses money"), and the planned success test **would have had too few buyers** to show anything. Both are
 now re-decided (D04, D09). What is left for Phase 0 is to write the problem down properly, put the economics into
 code and reproduce the numbers in this brief with a script.
 
@@ -41,7 +41,9 @@ script.
 | Men's email | 21,307 | 18.3% | 1.25% | $1.423 | $0.185 |
 | Women's email | 21,387 | 15.1% | 0.88% | $1.077 | $0.115 |
 
-**Finding 1: emailing everyone loses money.** Both emails raise spend (men's +$0.77, women's +$0.42 per customer).
+**Finding 1: emailing everyone doesn't pay.** *(Corrected in review, D21. This said "loses money", which only the
+women's email shows with confidence. Pooled over both emails, the profit uplift is −$0.046 [−$0.108, +$0.009].)* Both
+emails raise spend (men's +$0.77, women's +$0.42 per customer).
 But the 10% discount goes to every emailed buyer, including those who would have bought anyway. Profit uplift per
 customer:
 
@@ -157,7 +159,7 @@ headings:
 Start a short `docs/limitations.md` with R5 and the illustrative economics.
 
 **Step 5: close the phase.** Update the README: tick Phase 0 in the roadmap, link the brief, and add one line of
-findings ("emailing everyone loses money under the chosen economics"). Run `make check`. Then open the pull request:
+findings ("emailing everyone doesn't pay under the chosen economics", D21). Run `make check`. Then open the pull request:
 
 ```bash
 gh pr create --base main --head feature/phase0-problem \
