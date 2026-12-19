@@ -57,3 +57,12 @@ manager's data check). Record: [`docs/00_phase0_manager_brief.md`](00_phase0_man
 | D25 | **The report reproduces on the owner's Mac:** deleted, rebuilt from a fresh download (SHA-256 verified) and byte-identical on macOS with Python 3.14 (18 Dec 22:34). The first attempt failed to download (D27) and printed a false "identical", because the check compared a report that was never rebuilt; the check now deletes the report first | Shows the result doesn't depend on the engineer's machine | — | Accepted |
 | D26 | **The Phase 0 segment table is descriptive only** and informs no feature, model or protocol choice (added to L5) | Outcomes on all the data have been seen, and there is no untouched test set | — | Accepted |
 | D27 | **The download's SSL context trusts the system's roots plus `certifi`'s** (`certifi` is now a dependency) | Python from python.org on macOS has no trusted roots, so `make data` failed there; adding certifi's roots, not replacing the system's, keeps proxies with their own root working | Ask every reader to run `Install Certificates.command`; replace the system roots with certifi's (breaks behind such proxies) | Accepted |
+
+## D. Phase 0 closing review ([`docs/01b_phase0_closing_review.md`](01b_phase0_closing_review.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D28 | **Phase 0's engineering is accepted:** F1–F3 and F5–F8 are resolved and checked; CI is green on `d25923f` | Each fix was checked against its finding, and the pushed commit is the tested one | — | Accepted |
+| D29 | **Pull request #2 is merged with a merge commit**, titled "Phase 0: problem brief, economics, preliminary check", with the problem brief as its description, once the owner confirms D03–D09 on it | The description is the merge record | Squash-merge (loses the review trail) | Accepted |
+| D30 | **Dependabot's pull request #1 is recreated after #2 is merged, then merged when green** (replaces D24's rebase, which Dependabot ignored). If Dependabot doesn't respond within a day, close #1; the monthly run opens a fresh one | Its change (checkout and setup-python to v7; both tags exist) is sound; only its base is stale | Update the branch by hand (Dependabot then stops maintaining it) | Accepted |
+| D31 | **Phase 0 closes when #2 and #1 are merged;** the Phase 1 brief follows, starting with the cross-fitting protocol | — | — | Accepted |
