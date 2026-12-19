@@ -11,7 +11,7 @@ campaign earns the most *incremental* profit.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Status: Phase 0](https://img.shields.io/badge/status-phase%200%20%C2%B7%20problem%20framing-orange.svg)](#roadmap)
+[![Status: Phase 1](https://img.shields.io/badge/status-phase%201%20%C2%B7%20formulation-orange.svg)](#roadmap)
 [![Causal ML](https://img.shields.io/badge/causal%20ML-uplift%20modelling-6f42c1.svg)](#approach)
 
 [Problem](#the-problem) · [Approach](#approach) · [Data](#data) · [Roadmap](#roadmap) ·
@@ -31,8 +31,21 @@ campaign data. It then turns the estimates into a targeting list that maximises 
 budget. Every phase follows a production lifecycle: framing, data checks, baselines, models, causal evaluation, a
 decision layer, deployment, monitoring and iteration.
 
-> **Status: Phase 0, framing the business problem.** No data, models or results are committed yet. The
+> **Status: Phase 0 done; Phase 1 (formulation) next.** No model has been fitted yet. The
 > [roadmap](#roadmap) shows what is planned and what is done; this README is updated as each phase closes.
+
+## Findings so far
+
+From the [problem brief](docs/01_problem_brief.md) and the [preliminary check](reports/preliminary_check.md),
+under the stated economics (30% margin, $0.10 per email, a 10% discount for emailed buyers):
+
+- **Emailing everyone loses money.** Per customer, the men's email changes profit by −$0.011 [−$0.079, +$0.054] and
+  the women's by −$0.080 [−$0.143, −$0.021], because the discount also goes to customers who would have bought
+  anyway. Without the discount, the men's email earns +$0.131. Targeting is the whole game.
+- **One email is worth +$23.17 to a persuadable and −$11.74 to a sure thing,** so "email the likeliest buyers" is
+  expected to lose.
+- **The profit signal is thin:** 578 of 64,000 customers bought (0.90%). Success is therefore judged by cross-fitting
+  on all customers, not on a small held-out test ([ADR 0002](docs/decisions/0002-success-target.md)).
 
 ## The problem
 
@@ -106,16 +119,16 @@ flowchart LR
 | [Hillstrom / MineThatData e-mail](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html) | 64,000 customers, 8 readable features | 3 random arms: men's email, women's email, no email | visit, conversion, spend (two weeks after the email) | First pass and write-up: small and easy to interpret |
 | [Criteo Uplift v2.1](https://ailab.criteo.com/criteo-uplift-prediction-dataset/) | ~13.98 M rows, 12 anonymised features (f0–f11) | ~85% treated / ~15% control | visit (~4.7%), conversion (~0.29%) | Scale: real imbalance and rare outcomes |
 
-Both datasets load through [`scikit-uplift`](https://github.com/maks-sh/scikit-uplift)
-(`sklift.datasets.fetch_hillstrom`, `sklift.datasets.fetch_criteo`). **Neither is committed to this repository**, and
-`data/` stays out of version control.
+Both datasets are published through [`scikit-uplift`](https://github.com/maks-sh/scikit-uplift)'s data releases.
+**Neither is committed to this repository**, and `data/` stays out of version control. `make data` downloads
+Hillstrom and checks its SHA-256 before anything is computed (D15, D19).
 
 ## Roadmap
 
 | Phase | Goal | Planned output | Status |
 | --- | --- | --- | :---: |
-| 0 · Problem | Value matrix, economics, the four customer types | `docs/01_problem_brief.md` | 🔄 |
-| 1 · Formulation | CATE target, metrics, guardrails | `docs/02_ml_formulation.md` | ⬜ |
+| 0 · Problem | Value matrix, economics, the four customer types | [Problem brief](docs/01_problem_brief.md), [preliminary check](reports/preliminary_check.md), [ADR 0001](docs/decisions/0001-economics.md), [ADR 0002](docs/decisions/0002-success-target.md) | ✅ |
+| 1 · Formulation | CATE target, metrics, the cross-fitting protocol | `docs/02_ml_formulation.md` | 🔄 |
 | 2 · Data | Randomisation check (propensity AUC ≈ 0.5), balance, outcome rates by arm | `data/README.md`, `notebooks/01_eda.ipynb` | ⬜ |
 | 3 · Pipeline | Splits stratified by treatment and outcome; a tested package | `src/`, `tests/` | ⬜ |
 | 4 · Baselines | Random, treat-everyone, response model | `reports/baselines.md` | ⬜ |
@@ -153,18 +166,21 @@ These are settled with the business owner and recorded as decision records in [`
 uplift-targeting/
 ├── .github/                    CI workflow, pull-request template, Dependabot
 ├── configs/
-│   └── economics.yaml          cost per contact, margin, budget, control share (set in Phase 0)
+│   └── economics.yaml          margin, email cost, discount, budget, control share (ADR 0001)
 ├── data/
 │   └── README.md               data card; the data itself is never committed
 ├── docs/
+│   ├── 00_phase0_manager_brief.md, 01_problem_brief.md
 │   ├── decision_log.md         every decision that shapes results (D01…)
-│   └── decisions/              architecture decision records, from 0000-template.md
+│   ├── limitations.md          what the project cannot show, and what was decided about each
+│   └── decisions/              architecture decision records (0001 economics, 0002 success target)
 ├── monitoring/                 control-group lift and drift monitors (Phase 9)
 ├── notebooks/                  exploratory analysis
-├── reports/                    generated evaluation and policy reports
+├── reports/                    generated reports (preliminary_check.md: make preliminary)
+├── scripts/                    entry points for report scripts
 ├── src/uplift_targeting/
-│   ├── config.py               loads the economics; refuses unset values
-│   ├── data/                   loading, randomisation checks, splits
+│   ├── config.py               the economics: loader, customer_profit, email_value
+│   ├── data/                   Hillstrom download, checksum and loader; later randomisation checks, splits
 │   ├── features/               preprocessing
 │   ├── models/                 baselines and uplift learners
 │   ├── evaluate/               Qini, AUUC, uplift calibration, bootstrap intervals
@@ -190,10 +206,13 @@ make install   # the package and dev tools (editable)
 make hooks     # pre-commit checks on every commit
 make check     # lint + unit tests, the same as CI
 make help      # every target
+
+make data          # download Hillstrom (64,000 rows) and verify its SHA-256
+make preliminary   # rebuild reports/preliminary_check.md (about 10 seconds)
 ```
 
-The model libraries are an optional extra (`make install-uplift`), and the data download arrives in Phase 2. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
+The model libraries are an optional extra (`make install-uplift`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the
+workflow.
 
 ## Citation
 

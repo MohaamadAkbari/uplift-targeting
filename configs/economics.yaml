@@ -1,10 +1,13 @@
-# Campaign economics: the value matrix behind every targeting decision.
-# Phase 0 sets these values (decision log D02-D05). Until then they are null on purpose,
-# so no code can silently run on made-up numbers.
+# Campaign economics: the value of every targeting decision (decision log D03-D11).
+# The values are illustrative (D03 is an Assumption); ADR 0001 explains them.
+# src/uplift_targeting/config.py loads this file and refuses any value left unset.
 
-currency: null              # amounts are in this unit
-cost_per_contact: null      # cost of sending the incentive once (email, call or discount handling)
-margin_per_conversion: null # profit from one extra conversion, after the discount
-budget_contacts: null       # N: how many customers one campaign may contact
-control_share: null         # share of the base kept as a permanent random control group (Phase 9)
-outcome: null               # "conversion" or "visit" (D04)
+currency: USD
+margin_rate: 0.30            # share of spend kept as margin (D03)
+discount_rate: 0.10          # discount given to emailed buyers, main case (D04)
+discount_sensitivity: [0.0, 0.10]
+cost_per_contact: 0.10       # per email (D03)
+budget_share: 0.30           # cap on the share of eligible customers emailed (D06); a cap, not a quota (D07)
+budget_sensitivity: [0.10, 0.20, 0.30, 0.50]
+control_share: 0.10          # permanent random control group in production (D11)
+objective: profit            # D05; conversions and visits are reported beside it

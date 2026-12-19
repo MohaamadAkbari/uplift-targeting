@@ -35,7 +35,7 @@ dev = [
     "nbconvert>=7",
     "ipykernel",
 ]
-uplift = [            # Phases 2-6: datasets, meta-learners, causal forest
+uplift = [            # Phases 4-6: meta-learners and model libraries
     "scikit-uplift>=0.5",
     "lightgbm>=4.5",
 ]

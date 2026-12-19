@@ -60,7 +60,7 @@ crosses zero, though (for example newbies: [−$0.023, +$0.131]). Finding the pr
 and it will be hard.
 
 **Finding 3: the profit signal is thin.** Only 578 of 64,000 customers bought anything (0.90%). Their purchases are
-all of the profit, with an average basket of $116.36. A 30% held-out test would hold about 36 buyers in the no-email
+all of the profit, with an average basket of $116.36. A 30% held-out test would hold about 37 buyers in the no-email
 arm. That is too few to put a confident interval on profit, whatever the model. So D09 now judges on cross-fitted
 scores for all 64,000 customers, and Phase 1 must write a protocol where no score both chooses and judges a model.
 
@@ -150,7 +150,7 @@ headings:
 **Step 4: two decision records.**
 - `docs/decisions/0001-economics.md`: D03, D04, D07, the no-discount sensitivity, and why the values are
   Assumptions.
-- `docs/decisions/0002-success-target.md`: D08, D09. Why the held-out test was rejected (36 buyers in the control
+- `docs/decisions/0002-success-target.md`: D08, D09. Why the held-out test was rejected (37 buyers in the control
   arm), and what Phase 1 must specify: the fold scheme, nested selection, bootstrap over customers, and the order in
   which the gates are read.
 

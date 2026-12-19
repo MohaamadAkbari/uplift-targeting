@@ -1,7 +1,7 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -30,6 +30,12 @@ coverage:  ## Unit tests with a coverage report
 	$(PY) -m pytest -m "not slow" --cov --cov-report=term-missing
 
 check: lint test  ## Everything CI checks
+
+data:  ## Download Hillstrom into data/raw and verify its SHA-256 (D15)
+	$(PY) -m uplift_targeting.data.hillstrom
+
+preliminary: data  ## Phase 0 preliminary check -> reports/preliminary_check.md
+	$(PY) scripts/preliminary_check.py
 
 clean:  ## Remove caches and build outputs
 	rm -rf build dist .pytest_cache .ruff_cache .coverage htmlcov
