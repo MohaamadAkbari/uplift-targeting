@@ -1,0 +1,217 @@
+<div align="center">
+
+# Uplift Targeting
+
+**Spend the marketing budget only on the customers it actually changes.**
+
+A causal machine-learning system that decides who should receive a retention incentive, so that a fixed-budget
+campaign earns the most *incremental* profit.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Status: Phase 0](https://img.shields.io/badge/status-phase%200%20%C2%B7%20problem%20framing-orange.svg)](#roadmap)
+[![Causal ML](https://img.shields.io/badge/causal%20ML-uplift%20modelling-6f42c1.svg)](#approach)
+
+[Problem](#the-problem) · [Approach](#approach) · [Data](#data) · [Roadmap](#roadmap) ·
+[Getting started](#getting-started) · [Licence](#licence)
+
+</div>
+
+---
+
+## Overview
+
+Most churn projects predict **who will leave**. That isn't the question marketing pays for. The real question is
+**who will change their behaviour because we contacted them**.
+
+This project estimates that change, the **conditional average treatment effect (CATE)** or *uplift*, from randomised
+campaign data. It then turns the estimates into a targeting list that maximises incremental profit within a fixed
+budget. Every phase follows a production lifecycle: framing, data checks, baselines, models, causal evaluation, a
+decision layer, deployment, monitoring and iteration.
+
+> **Status: Phase 0, framing the business problem.** No data, models or results are committed yet. The
+> [roadmap](#roadmap) shows what is planned and what is done; this README is updated as each phase closes.
+
+## The problem
+
+Marketing has a fixed budget for one incentive: a discount, an email or a call. Sending it to everyone wastes money
+on customers who would buy anyway, and it can push some customers away. Targeting the customers *most likely to buy*
+is the common mistake, because they are mostly customers who would buy without the incentive.
+
+> **Given a budget of N contacts, who should receive the incentive so that incremental profit is highest?**
+
+Every customer falls into one of four groups, and only one of them is worth paying for:
+
+| Customer type | Without incentive | With incentive | Effect of targeting them |
+| --- | :---: | :---: | --- |
+| 🎯 **Persuadables** | Don't buy | Buy | Incremental margin minus contact cost: **the only profitable group** |
+| 💤 **Sure things** | Buy | Buy | Contact cost (and any discount) for nothing |
+| 🪦 **Lost causes** | Don't buy | Don't buy | Contact cost for nothing |
+| 🚫 **Do-not-disturbs** | Buy | Don't buy | Contact cost **plus a lost sale** |
+
+No customer is ever seen both treated and untreated, so these groups can't be labelled directly. They can only be
+estimated from randomised experiments. That makes this a **causal inference** problem, not a classification problem.
+
+### Success criteria
+
+| | |
+| --- | --- |
+| **Decision** | Contact / don't contact each customer, within a budget of N contacts |
+| **Primary metric** | Incremental conversions (or profit) at the budget |
+| **Must beat** | Random targeting · treat everyone · a response model ("target the most likely buyers") |
+| **ML metrics** | Qini coefficient · AUUC · uplift@k% · uplift calibration by decile |
+| **Guardrail** | Never target a customer with negative expected uplift |
+| **Proof in production** | A permanent random control group measures real lift every campaign |
+
+## Approach
+
+```mermaid
+flowchart LR
+    A[Randomised campaign data<br/>treatment + control] --> B[Randomisation and<br/>balance checks]
+    B --> C[Uplift models<br/>S / T / X / DR-learners,<br/>causal forest]
+    C --> D[Causal evaluation<br/>Qini, AUUC, bootstrap bands]
+    D --> E{Budget-constrained<br/>policy: knapsack / MILP}
+    E --> F[Targeting list with<br/>expected incremental value]
+    F --> G[(Campaign + permanent<br/>control group)]
+    G -.->|measured lift, drift| H[Monitoring]
+    H -.->|retrain trigger| C
+```
+
+1. **Estimate uplift.** Model CATE = P(y | treated, x) − P(y | control, x) with meta-learners (S, T, X, DR on a
+   LightGBM base), a class-transformation approach and a causal forest.
+2. **Evaluate causally.** Ordinary accuracy is meaningless when the label is counterfactual, so models are compared
+   on Qini and uplift curves with bootstrap confidence bands, and checked for calibration by decile.
+3. **Decide under a budget.** Choose customers to maximise Σ(uplift × value − cost) subject to the budget (a
+   knapsack), extended to several treatments with different costs as a small MILP. Estimate the policy's value
+   off-policy on held-out data.
+4. **Run it like a product.** A weekly batch job writes the targeting list; an API answers "what if the budget
+   changes?"; a permanent control group and drift monitors show when the model stops working.
+
+### Tech stack (planned)
+
+| Area | Tools |
+| --- | --- |
+| Data and modelling | Python · pandas · scikit-learn · LightGBM · scikit-uplift · EconML |
+| Optimisation | OR-Tools / PuLP |
+| Experiment tracking | MLflow |
+| Serving and orchestration | FastAPI · Prefect · Docker |
+| Quality | pytest · ruff · GitHub Actions |
+
+## Data
+
+| Dataset | Size | Treatment | Outcomes | Role |
+| --- | --- | --- | --- | --- |
+| [Hillstrom / MineThatData e-mail](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html) | 64,000 customers, 8 readable features | 3 random arms: men's email, women's email, no email | visit, conversion, spend (two weeks after the email) | First pass and write-up: small and easy to interpret |
+| [Criteo Uplift v2.1](https://ailab.criteo.com/criteo-uplift-prediction-dataset/) | ~13.98 M rows, 12 anonymised features (f0–f11) | ~85% treated / ~15% control | visit (~4.7%), conversion (~0.29%) | Scale: real imbalance and rare outcomes |
+
+Both datasets load through [`scikit-uplift`](https://github.com/maks-sh/scikit-uplift)
+(`sklift.datasets.fetch_hillstrom`, `sklift.datasets.fetch_criteo`). **Neither is committed to this repository**, and
+`data/` stays out of version control.
+
+## Roadmap
+
+| Phase | Goal | Planned output | Status |
+| --- | --- | --- | :---: |
+| 0 · Problem | Value matrix, economics, the four customer types | `docs/01_problem_brief.md` | 🔄 |
+| 1 · Formulation | CATE target, metrics, guardrails | `docs/02_ml_formulation.md` | ⬜ |
+| 2 · Data | Randomisation check (propensity AUC ≈ 0.5), balance, outcome rates by arm | `data/README.md`, `notebooks/01_eda.ipynb` | ⬜ |
+| 3 · Pipeline | Splits stratified by treatment and outcome; a tested package | `src/`, `tests/` | ⬜ |
+| 4 · Baselines | Random, treat-everyone, response model | `reports/baselines.md` | ⬜ |
+| 5 · Models | S/T/X/DR-learners, class transformation, causal forest, tuned on validation Qini | `reports/experiments.md` | ⬜ |
+| 6 · Evaluation | Qini/uplift curves with bootstrap bands, calibration by decile, model card | `reports/evaluation.md` | ⬜ |
+| 7 · Decision layer | Knapsack, multi-treatment MILP, off-policy value | `reports/decision_policy.md` | ⬜ |
+| 8 · Deployment | Weekly batch job, what-if-budget API, Docker, CI | `docs/deployment.md` | ⬜ |
+| 9 · Monitoring | Permanent control group, feature and uplift-score drift, runbook | `monitoring/`, `docs/runbook.md` | ⬜ |
+| 10 · Iteration | Next-campaign experiment design (power, MDE), bandit allocation as a stretch | `docs/iteration_plan.md` | ⬜ |
+
+**Planned deliverables:** a targeting service, a Qini report and a budget simulator ("if the budget doubles, what is
+the marginal return?").
+**Stretch goals:** off-policy learning for several treatments; explaining heterogeneous effects with SHAP on the CATE
+model.
+
+### Open decisions (Phase 0)
+
+These are settled with the business owner and recorded as decision records in [`docs/decisions/`](docs/decisions/):
+
+1. Dataset order: Hillstrom first, then Criteo, or Criteo straight away?
+2. Economics: cost per contact, margin per conversion, campaign budget.
+3. Outcome: visits or conversions (much rarer, ~0.29%)?
+4. Single treatment only, or the multi-treatment MILP as well?
+5. Size of the permanent control group in production.
+
+### Known pitfalls this project guards against
+
+- Judging an uplift model by accuracy or AUC on the outcome, which ignores the counterfactual.
+- Leaking treatment information into the features.
+- Mistaking a response model ("who will buy?") for an uplift model ("who will buy *because* we asked?").
+
+## Project structure
+
+```text
+uplift-targeting/
+├── configs/          campaign economics and run settings
+├── data/             local data only, never committed
+├── docs/
+│   └── decisions/    architecture decision records
+├── monitoring/       control-group lift and drift monitors
+├── notebooks/        exploratory analysis
+├── reports/          generated evaluation and policy reports
+├── src/              the Python package
+├── tests/            unit tests
+├── LICENSE
+└── README.md
+```
+
+## Getting started
+
+```bash
+git clone https://github.com/MohaamadAkbari/uplift-targeting.git
+cd uplift-targeting
+```
+
+The package, its dependencies and the `make` targets for downloading data, training and evaluation arrive with the
+pipeline in Phase 3. Until then the repository holds the project framing and the structure above.
+
+## Citation
+
+If you use this work, please cite the repository:
+
+```bibtex
+@software{akbari_uplift_targeting_2026,
+  author = {Akbari, Mohammad},
+  title  = {Uplift Targeting: Retention campaign targeting with uplift modelling},
+  year   = {2026},
+  url    = {https://github.com/MohaamadAkbari/uplift-targeting}
+}
+```
+
+If you use the Criteo data, cite the paper its publishers ask for:
+
+```bibtex
+@inproceedings{Diemert2018,
+  author    = {Diemert, Eustache and Betlei, Artem and Renaudin, Christophe and Amini, Massih-Reza},
+  title     = {A Large Scale Benchmark for Uplift Modeling},
+  booktitle = {AdKDD 2018 Workshop, in conjunction with KDD 2018},
+  year      = {2018}
+}
+```
+
+## Licence
+
+The **code** in this repository is released under the [MIT License](LICENSE).
+
+The **datasets** are not covered by that licence and are not redistributed here:
+
+- **Criteo Uplift** is published by Criteo AI Lab under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): attribution, **non-commercial use only**,
+  share-alike. Results and models derived from it inherit those terms.
+- **Hillstrom / MineThatData** was released by Kevin Hillstrom for the 2008 MineThatData E-Mail Analytics and Data
+  Mining Challenge. Check its terms at the source before using it beyond research and education.
+
+## Acknowledgements
+
+- Criteo AI Lab and Diemert et al. for the large-scale uplift benchmark.
+- Kevin Hillstrom (MineThatData) for the e-mail campaign dataset, and Nicholas Radcliffe, whose winning entry to the
+  2008 challenge framed it as an uplift problem.
+- The [scikit-uplift](https://github.com/maks-sh/scikit-uplift) and [EconML](https://github.com/py-why/EconML)
+  projects.
