@@ -1,0 +1,10 @@
+# Campaign economics: the value matrix behind every targeting decision.
+# Phase 0 sets these values (decision log D02-D05). Until then they are null on purpose,
+# so no code can silently run on made-up numbers.
+
+currency: null              # amounts are in this unit
+cost_per_contact: null      # cost of sending the incentive once (email, call or discount handling)
+margin_per_conversion: null # profit from one extra conversion, after the discount
+budget_contacts: null       # N: how many customers one campaign may contact
+control_share: null         # share of the base kept as a permanent random control group (Phase 9)
+outcome: null               # "conversion" or "visit" (D04)

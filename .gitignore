@@ -1,0 +1,70 @@
+# ---------------------------------------------------------------------------
+# Data: never committed. Criteo alone is several GB, and its licence
+# (CC BY-NC-SA 4.0) does not allow us to redistribute it. data/README.md is
+# the data card and stays tracked.
+# ---------------------------------------------------------------------------
+data/*
+!data/README.md
+
+# Models, experiment tracking and run outputs
+models/
+mlruns/
+mlartifacts/
+outputs/
+*.pkl
+*.pickle
+*.joblib
+*.onnx
+*.lgb
+*.parquet
+*.feather
+*.h5
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Working notes: how the project was planned, not part of the deliverable
+working-notes/
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Tests, linters, coverage
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Jupyter
+.ipynb_checkpoints/
+.virtual_documents/
+
+# Orchestration (Prefect, Phase 8)
+.prefect/
+
+# ---------------------------------------------------------------------------
+# Editors and operating systems
+# ---------------------------------------------------------------------------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

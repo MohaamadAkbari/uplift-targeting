@@ -7,7 +7,9 @@
 A causal machine-learning system that decides who should receive a retention incentive, so that a fixed-budget
 campaign earns the most *incremental* profit.
 
+[![ci](https://github.com/MohaamadAkbari/uplift-targeting/actions/workflows/ci.yml/badge.svg)](https://github.com/MohaamadAkbari/uplift-targeting/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Status: Phase 0](https://img.shields.io/badge/status-phase%200%20%C2%B7%20problem%20framing-orange.svg)](#roadmap)
 [![Causal ML](https://img.shields.io/badge/causal%20ML-uplift%20modelling-6f42c1.svg)](#approach)
@@ -149,28 +151,49 @@ These are settled with the business owner and recorded as decision records in [`
 
 ```text
 uplift-targeting/
-├── configs/          campaign economics and run settings
-├── data/             local data only, never committed
+├── .github/                    CI workflow, pull-request template, Dependabot
+├── configs/
+│   └── economics.yaml          cost per contact, margin, budget, control share (set in Phase 0)
+├── data/
+│   └── README.md               data card; the data itself is never committed
 ├── docs/
-│   └── decisions/    architecture decision records
-├── monitoring/       control-group lift and drift monitors
-├── notebooks/        exploratory analysis
-├── reports/          generated evaluation and policy reports
-├── src/              the Python package
-├── tests/            unit tests
-├── LICENSE
-└── README.md
+│   ├── decision_log.md         every decision that shapes results (D01…)
+│   └── decisions/              architecture decision records, from 0000-template.md
+├── monitoring/                 control-group lift and drift monitors (Phase 9)
+├── notebooks/                  exploratory analysis
+├── reports/                    generated evaluation and policy reports
+├── src/uplift_targeting/
+│   ├── config.py               loads the economics; refuses unset values
+│   ├── data/                   loading, randomisation checks, splits
+│   ├── features/               preprocessing
+│   ├── models/                 baselines and uplift learners
+│   ├── evaluate/               Qini, AUUC, uplift calibration, bootstrap intervals
+│   ├── policy/                 budget-constrained targeting (knapsack, MILP)
+│   ├── serve/                  batch scoring and the what-if-budget API
+│   └── monitor/                control-group lift and drift
+├── tests/                      unit tests (run without the data)
+├── CONTRIBUTING.md             set-up, workflow and the rules that keep results honest
+├── Makefile                    every common command: make help
+└── pyproject.toml              package, dependencies, ruff and pytest settings
 ```
 
 ## Getting started
 
+Requires Python 3.10 or newer.
+
 ```bash
 git clone https://github.com/MohaamadAkbari/uplift-targeting.git
 cd uplift-targeting
+python -m venv .venv && source .venv/bin/activate
+
+make install   # the package and dev tools (editable)
+make hooks     # pre-commit checks on every commit
+make check     # lint + unit tests, the same as CI
+make help      # every target
 ```
 
-The package, its dependencies and the `make` targets for downloading data, training and evaluation arrive with the
-pipeline in Phase 3. Until then the repository holds the project framing and the structure above.
+The model libraries are an optional extra (`make install-uplift`), and the data download arrives in Phase 2. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
 
 ## Citation
 

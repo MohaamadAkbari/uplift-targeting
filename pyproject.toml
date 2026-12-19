@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uplift-targeting"
+version = "0.1.0"
+description = "Retention campaign targeting with uplift modelling: CATE estimation, Qini/AUUC evaluation and budget-constrained targeting."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Mohammad Akbari" }]
+keywords = ["uplift modelling", "causal inference", "CATE", "marketing", "qini"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyarrow>=15",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.8",
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.8",
+    "pre-commit>=3.7",
+    "jupyter",
+    "nbconvert>=7",
+    "ipykernel",
+]
+uplift = [            # Phases 2-6: datasets, meta-learners, causal forest
+    "scikit-uplift>=0.5",
+    "lightgbm>=4.5",
+]
+
+[project.urls]
+Repository = "https://github.com/MohaamadAkbari/uplift-targeting"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+uplift_targeting = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "slow: needs real data or a long run; skipped in CI (deselect with -m 'not slow')",
+]
+
+[tool.coverage.run]
+source = ["uplift_targeting"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["working-notes"]
+
+[tool.ruff.lint]
+# E/F: errors · I: import order · B: likely bugs · UP: modern syntax · SIM: simpler code · NPY: numpy pitfalls
+select = ["E", "F", "I", "B", "UP", "SIM", "NPY"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*" = ["E402"]   # imports after a markdown cell are normal in notebooks
