@@ -110,3 +110,15 @@ D39–D42 are accepted by this review. The owner confirmed D44 on 20 December 20
 | D49 | **The learner grids are fixed in ADR 0003** (six shared LightGBM rows; a six-row causal forest grid), not written in PR 6 | PR 5's baseline numbers are seen before PR 6; grids fixed now can't be steered by them | Grids written in PR 6 before it runs | Proposed |
 | D50 | **The AIPW outcome models use one fixed LightGBM configuration (grid row G3), fitted per arm, not tuned** | A poor μ̂ adds variance, not bias, when e is known; tuning adds a loop for little gain; IPW beside AIPW shows what μ̂ contributes | Tune μ̂ by inner MSE | Proposed |
 | D51 | **The judging run is frozen, run once and guarded:** it refuses on a dirty tree or a changed ADR 0003 (SHA-256 in `configs/protocol_freeze.yaml`), refuses a second run without a logged reason, and refuses if any selection or fitting index of fold k is in fold k's held-out set | There is no untouched test set (L5); these checks are the only protection, so they are code, not promises | A written promise not to rerun | Proposed |
+
+## I. Phase 1 step 2 review ([`docs/02b_manager_review_phase1_step2.md`](02b_manager_review_phase1_step2.md))
+
+D46–D50 are accepted by this review. D45 and D51 are amended by D53 and D54; the engineer updates their status when
+ADR 0003 is amended.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D52 | **The result line reports the share of customers emailed and ΔV̂(uplift) against emailing no one, with its paired interval.** Under 5% emailed, the verdict reads "PASS by abstention"; "targeting earns incremental profit" is claimed only if that interval is above zero | Emailing everyone doesn't pay and the response policy is likely negative, so a policy that emails almost no one can pass gate 1 by doing nothing | Gate 1 alone; require ΔV̂(uplift) > 0 with an interval for a pass | Proposed: owner confirms |
+| D53 | **The one-standard-error rule compares each candidate with the best on paired per-fold differences** (amends D45) | All candidates share the same inner folds; an unpaired SE counts the shared fold-to-fold swing as noise and picks the simplest model almost always | Unpaired SE (D45 as written); the best mean | Accepted |
+| D54 | **The committed `reports/evaluation.md` is the run-once marker;** a rerun needs `--rerun-reason`, written into the report (amends D51) | A marker in the ignored `outputs/` folder disappears on a fresh clone | The `.done` file in `outputs/` | Accepted |
+| D55 | **The compute fallback has two fixed steps:** the causal forest grid cut to its first 3 rows; then, if still over 2 hours, `n_estimators=200` for seeds 1–4 only. Both are settled before seed 0's outer scores exist | One step may not be enough on a laptop; seed 0 must never change after its outer scores exist | Drop the forest from seeds 1–4 | Accepted |
