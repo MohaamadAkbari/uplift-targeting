@@ -66,3 +66,33 @@ manager's data check). Record: [`docs/00_phase0_manager_brief.md`](00_phase0_man
 | D29 | **Pull request #2 is merged with a merge commit**, titled "Phase 0: problem brief, economics, preliminary check", with the problem brief as its description, once the owner confirms D03–D09 on it | The description is the merge record | Squash-merge (loses the review trail) | Accepted |
 | D30 | **Dependabot's pull request #1 is recreated after #2 is merged, then merged when green** (replaces D24's rebase, which Dependabot ignored). If Dependabot doesn't respond within a day, close #1; the monthly run opens a fresh one | Its change (checkout and setup-python to v7; both tags exist) is sound; only its base is stale | Update the branch by hand (Dependabot then stops maintaining it) | Accepted |
 | D31 | **Phase 0 closes when #2 and #1 are merged;** the Phase 1 brief follows, starting with the cross-fitting protocol | — | — | Accepted |
+
+## E. Phase 0 final check and completion plan ([`docs/01c_manager_completion_plan.md`](01c_manager_completion_plan.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D32 | **Phase 0 is closed** with #2 merged at `9a640fe`. The default merge message is accepted; the pull request page carries the record (title and brief set after the merge). History is not rewritten | Rewriting `main` costs more than a default merge message | Force-push a corrected merge commit | Accepted |
+| D33 | **The rest of the project is eight pull requests (Phase 1 to v1.0), about 34 hours.** One brief and one review each; a closing review only after a High finding. A phase 50% over its hours loses its stretch items first | P02 is planned at 35–45 h; P01's review cadence would overrun it | One review round per step, as in P01 | Proposed |
+| D34 | **The policy value is estimated with AIPW, using the known randomisation propensities; IPW is reported beside it** | Both are unbiased under randomisation; AIPW has lower variance, and variance is the main risk (R1) | IPW only; a difference in means within the targeted group | Proposed for ADR 0003 |
+| D35 | **D09 judges "any email vs none"; a policy's "email" sends one of the two emails at random, 50/50, as in the trial.** The per-customer choice of email (Phase 7) is judged separately | Settles ADR 0002 point 5; the pooled treatment is what the trial randomised | Judge the multi-treatment policy as the main result | Proposed for ADR 0003 |
+| D36 | **The response-model baseline is P(conversion \| emailed)**, LightGBM fitted on emailed customers inside each training fold, emailing the top 30% with no guardrail; ranking by expected spend is a sensitivity | It is the common "email the likeliest buyers" practice | A model on all customers with T as a feature | Proposed for ADR 0003 |
+| D37 | **The Criteo scale test is limited to 3 hours:** a stratified 2-million-row sample, the two best learners, judged on conversions (D10) | Scale is a side result; the budget is tight | All 14 M rows; drop Criteo | Proposed |
+| D38 | **Production monitoring reads incremental conversions per campaign, and incremental profit pooled across campaigns** | A 10% control on a 64,000-customer campaign detects about $0.14 of profit lift per customer at 80% power, above every effect seen; it detects about 0.34 points of conversion lift (G5) | Read profit per campaign | Proposed |
+
+## F. Phase 1 formulation ([`docs/02_ml_formulation.md`](02_ml_formulation.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D39 | **`history_segment` is not a feature** | It is `history` in seven bins (every bin's range sits inside its label), so it duplicates `history` | Keep both; keep only the bins | Proposed |
+| D40 | **Policy-value estimators use the observed arm shares as known propensities** (0.6671 for any email; each arm's share per email), not estimated ones | It is the design; IPW for "email everyone" then equals the difference in means exactly | Design values (⅔, ⅓); a fitted propensity model | Proposed |
+| D41 | **The discount sensitivity refits each learner on Y_profit built at 0%**; the 10% scores are not rescaled | τ at 0% is τ at 10% plus 0.10·E[spend(1) \| x], which needs a separate spend model to rescale; a refit keeps one learner per outcome | Model spend per arm and derive τ for any discount | Proposed |
+| D42 | **All 64,000 customers are eligible; the budget is a share of them** | All are past-year buyers who were mailed or held out; the data has no other eligibility rule | Exclude low-history customers | Proposed |
+
+## G. Phase 1 step 1 review ([`docs/02a_manager_review_phase1_step1.md`](02a_manager_review_phase1_step1.md))
+
+D39–D42 are accepted by this review.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D43 | **The 0% discount sensitivity refits the configurations selected at 10%, fold by fold** (the AIPW outcome models included), with no reselection | Shows the same system without the discount; reselecting doubles the costliest step and mixes a change of economics with a change of model | Rerun nested selection at 0% | Accepted |
+| D44 | **The D09 verdict needs only the response-model comparison's 95% interval above zero.** Against random and email-everyone, the uplift policy needs a higher point estimate; their paired intervals are reported | Fixes before any result what "must also beat" means; one interval gate keeps the verdict from failing on extra tests | An interval above zero for every comparison | Proposed |
