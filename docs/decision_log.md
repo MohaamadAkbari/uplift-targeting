@@ -122,3 +122,11 @@ owner confirmed D52 on 20 December 2026.
 | D53 | **The one-standard-error rule compares each candidate with the best on paired per-fold differences** (amends D45) | All candidates share the same inner folds; an unpaired SE counts the shared fold-to-fold swing as noise and picks the simplest model almost always | Unpaired SE (D45 as written); the best mean | Accepted |
 | D54 | **The committed `reports/evaluation.md` is the run-once marker;** a rerun needs `--rerun-reason`, written into the report (amends D51) | A marker in the ignored `outputs/` folder disappears on a fresh clone | The `.done` file in `outputs/` | Accepted |
 | D55 | **The compute fallback has two fixed steps:** the causal forest grid cut to its first 3 rows; then, if still over 2 hours, `n_estimators=200` for seeds 1–4 only. Both are settled before seed 0's outer scores exist | One step may not be enough on a laptop; seed 0 must never change after its outer scores exist | Drop the forest from seeds 1–4 | Accepted |
+
+## J. Pull request 3 review ([`docs/02c_manager_review_pr3.md`](02c_manager_review_pr3.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D56 | **Pull request 3 is accepted;** Phase 1 closes when it is merged with ADR 0003 frozen | The formulation, protocol, policy-value code and judging guard meet the plan; 80 tests pass on Python 3.10 and 3.13 | — | Accepted |
+| D57 | **The paired bootstrap resamples the two treatment groups (emailed, not emailed) separately** (ADR 0003 §8 reworded before the freeze); Phase 7's per-email analysis resamples the three arms | Matches D35 and the code; "each arm" would have read as three arms | Resample the three arms in the main analysis | Accepted |
+| D58 | **The freeze is recorded with `record_freeze` as the last commit of pull request 3,** after the owner approves ADR 0003 on the pull request; it writes `configs/protocol_freeze.yaml` | The guard needs a recorded SHA-256; recording it after approval ties the freeze to the approved text | A `make freeze` target (a command used once doesn't need one) | Accepted |

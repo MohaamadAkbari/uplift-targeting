@@ -129,8 +129,8 @@ Ties in a score are broken by a fixed random permutation of the rows (seed 0), n
 
 ### 8. The paired bootstrap
 
-- 2,000 resamples, seed 0. **Each arm is resampled on its own,** with one random stream per arm spawned from the
-  seed (D18), so the arm sizes stay fixed.
+- 2,000 resamples, seed 0. **Each treatment group (emailed and not emailed, D35) is resampled on its own,** with
+  one random stream per group spawned from the seed (D18), so the group sizes stay fixed (D57).
 - In each resample, every policy's ΔV̂ is the mean of π_i·Γ_i over the resampled customers. The π and Γ are fixed:
   nothing is refit or re-ranked. So every comparison is **paired**: the same customers enter both policies.
 - The interval for a difference is the 2.5th and 97.5th percentiles of the resampled differences.

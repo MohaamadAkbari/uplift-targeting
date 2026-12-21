@@ -194,7 +194,7 @@ def paired_bootstrap(
     Each arm is resampled on its own, with one random stream per arm spawned from the seed (D18), so the arm sizes
     stay fixed. Decisions and Gamma are fixed: nothing is refit or re-ranked, and both policies of a comparison see
     the same resampled customers. A resample is drawn as multinomial counts, which is the same distribution as
-    drawing customers with replacement and keeps memory small.
+    drawing customers with replacement and keeps memory small. The result is the same for any batch size.
     """
     gamma = np.asarray(gamma, dtype=float)
     t = _as_treatment(treated).astype(bool)
@@ -216,7 +216,10 @@ def paired_bootstrap(
         for start in range(0, n_boot, batch):
             k = min(batch, n_boot - start)
             counts = rng.multinomial(arm.size, probs, size=k)  # (k, n_arm)
-            draws[start : start + k] += counts @ c.T
+            # One product per resample, always of the same shape. A batched product lets the maths library add in
+            # an order that depends on the batch size and thread count, which changes the last digit (D18)
+            for i in range(k):
+                draws[start + i] += c @ counts[i]
     draws /= n
 
     estimates = contrib.mean(axis=1)
