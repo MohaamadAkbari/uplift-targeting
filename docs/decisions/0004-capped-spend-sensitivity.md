@@ -2,7 +2,7 @@
 
 - **Status:** Proposed. The owner approves it on pull request 4
 - **Date:** 2026-12-21
-- **Decisions:** D61 ([Phase 2 brief](../03_manager_brief_phase2.md), H1)
+- **Decisions:** D61, D67 ([Phase 2 brief](../03_manager_brief_phase2.md), H1)
 - **Relation to [ADR 0003](0003-evaluation-protocol.md):** adds one reported check. It changes nothing in ADR 0003,
   whose text stays frozen (D59)
 
@@ -39,11 +39,10 @@ No model of any outcome had been fitted. No uplift or policy value had been comp
 4. **Scope:** gates 1 and 1b at the main settings (30% budget, 10% discount, seed 0), with the same paired bootstrap.
    AIPW is primary, with IPW beside it.
 5. **It is computed once, inside `make judge`,** never before. ADR 0003 §10 applies to capped Γ too.
-6. **It is reported only.** It can't change the result line, and it can't rescue or overturn a gate. The report says
-   one of two things about gate 1:
-   - the main and capped intervals agree on being above zero or not: *"the verdict doesn't depend on the largest
-     baskets"*;
-   - they disagree: *"the verdict is sensitive to the largest baskets"*.
+6. **It is reported only.** It can't change the result line, and it can't rescue or overturn a gate. For gate 1 and for
+   gate 1b, the report shows the main and capped intervals side by side and says one of two things (D67):
+   - they agree on being above zero or not: *"this gate doesn't depend on the largest baskets"*;
+   - they disagree: *"this gate is sensitive to the largest baskets"*.
 
 ## Alternatives considered
 
@@ -56,7 +55,9 @@ No model of any outcome had been fitted. No uplift or policy value had been comp
 
 ## Consequences
 
-- Capped profit understates real profit. It is a robustness check, never a profit estimate to quote.
+- **Capped incremental profit can be higher or lower than the main result.** Capping an emailed buyer lowers it;
+  capping a buyer in the no-email arm raises it. So it is not a cautious estimate of the real gain (D67). It is a
+  robustness check, never a profit figure to quote.
 - Expect a modest effect. The cap lowers the variance of spend per customer by 14%; most of the noise comes from
   having few buyers, which no cap fixes.
 - The cap was chosen after seeing the spend distribution, so it is not blind. It was fixed before any result it could

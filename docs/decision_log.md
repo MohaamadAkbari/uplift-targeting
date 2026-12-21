@@ -142,3 +142,10 @@ owner confirmed D52 on 20 December 2026.
 | D63 | **The feature matrix is an allow-list of seven features in 11 fixed columns;** categories are written in the code, and an unknown one raises an error. Leak tests also cover `arm` and `emailed` | The loader renames `segment` to `arm` and adds `emailed`, so a test on `segment` alone misses the treatment; fixed categories give every fold and production the same columns | Learn the categories from each training fold | Accepted |
 | D64 | **The SHA-256 of each seed's outer folds is committed in `configs/folds.yaml`;** the judge rebuilds the folds from the seed and refuses on a mismatch | The fold files sit in the ignored `outputs/` folder; the hashes match on scikit-learn 1.5.2 and 1.10.0 | Trust the saved file | Accepted |
 | D65 | **Dependabot #1's version bumps are made in pull request 4,** and #1 is then closed (replaces D30) | It was never rebuilt on the new `main`; two changed lines don't need their own pull request | Keep asking Dependabot to recreate it | Accepted |
+
+### After step 1 (amendments in the same brief)
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D66 | **`features/build.py` is built before the data checks, and each randomisation test gets its own planted fault** (random deletion for arm sizes; swaps that keep the sizes equal for the two balance tests) | The balance checks need the feature matrix. One deletion fault also fails the arm-size test (p ≈ 10⁻⁹ on the real file), which would hide a broken balance test | One planted fault for the whole gate, as the brief first said | Accepted |
+| D67 | **ADR 0004 is accepted for the owner's approval with two wording changes:** capped incremental profit can be higher or lower than the main result, not only lower; and the fixed conclusion covers gate 1b as well as gate 1 | Capping a buyer in the no-email arm raises incremental profit; gate 1b carries the "earns money" claim, so its reading must also be fixed in advance | Leave the wording as committed | Accepted |

@@ -3,7 +3,7 @@
 *21 December 2026. Manager. Reviewed: `main` at `f733ea3`, on a clean clone (Python 3.13). Lint passes, 80 unit tests
 and the slow real-data test pass, `make data` verifies, and `reports/preliminary_check.md` rebuilds byte-identical. CI
 on `f733ea3` is green. I dry-ran the Phase 2 checks on the features, the arms and the pooled spend column only; no
-outcome was examined by feature (D26) and no uplift or response model was fitted. Next decision after this brief: D66.*
+outcome was examined by feature (D26) and no uplift or response model was fitted. Next decision after this brief: D68.*
 
 ## Verdict
 
@@ -13,6 +13,19 @@ outcome was examined by feature (D26) and no uplift or response model was fitted
 **Follow this brief where it differs from the [completion plan](01c_manager_completion_plan.md).** The dry run found
 two of the plan's Phase 2 checks would not have worked: the capped-spend check changes nothing (H1), and the
 randomisation thresholds miss a real fault (H2).
+
+## Amendments after step 1 (21 December 2026)
+
+Step 1 is accepted (`05498c7`, plus the D67 wording). Testing this brief before step 2 found two mistakes of mine:
+
+- **The order was wrong (D66).** The balance checks in step 2 need the 11-column matrix from step 5. **Do step 5 first,
+  then steps 2, 3, 4 and 6.**
+- **The planted-fault test was too weak (D66).** Deleting rows from one arm also changes the arm sizes. On the real
+  file, H2's kind of fault fails the arm-size test at p ≈ 10⁻⁹, so a gate test would pass even with a broken balance
+  test. The Tests section below now plants one fault per test.
+
+CI runs only on pull requests and on `main`, so nothing on this branch has been checked by CI yet. Open the pull
+request now, as a draft.
 
 ## Where the project stands
 
@@ -147,8 +160,12 @@ row**: the protocol is frozen on all 64,000.
 
 Unit tests use synthetic data, so CI runs them without the download:
 
-- **Planted fault:** on 64,000 synthetic rows, delete 10% of one group from one arm; the randomisation gate must
-  fail. On the clean version (fixed seed) it must pass. Without this test we don't know the gate works.
+- **Planted faults, one per test (D66),** on 64,000 synthetic rows with a fixed seed. Each fault must fail its own test
+  and leave the other two at p ≥ 0.01; the clean version must pass all three:
+  - *arm sizes:* delete 1,000 random rows from one arm;
+  - *emailed vs none:* swap 500 new customers in the no-email arm with 500 existing customers, half from each email
+    arm, so the sizes don't change;
+  - *men's vs women's:* the same swap between the two email arms.
 - Each contract rule rejects a frame that breaks it.
 - `arm`, `emailed`, `segment`, `visit`, `conversion` and `spend` never appear in the feature matrix.
 - **Behavioural leak test:** scrambling the arm and every outcome leaves the feature matrix byte-identical.
@@ -162,7 +179,7 @@ Mark the tests on the real file `slow`: the table above and the five fold hashes
 ### Finish the pull request
 
 1. Bump the two GitHub Actions as in Dependabot's #1 (D65).
-2. Log any new decision from D66. Update L3 (see H1) and add a limitation for the missing customer ID.
+2. Log any new decision from D68. Update L3 (see H1) and add a limitation for the missing customer ID.
 3. README: Phases 2 and 3 to ✅, the status line and badge, and `make eda` / `make folds` under Getting started.
 4. Run `make check`, then `python -m pytest -m slow`. Push, and open the pull request **"Phases 2-3: data checks,
    features and folds"**.
@@ -181,7 +198,7 @@ planted-fault test, the leak tests or the fold hashes.
 
 - [ ] ADR 0004 is committed before the code, and approved by the owner on the pull request
 - [ ] `make eda` rebuilds `reports/data_checks.md`, and its first line gives the randomisation verdict
-- [ ] The planted-fault test fails the gate, and the real data passes it
+- [ ] Each planted fault fails its own test, and the real data passes all three
 - [ ] `data/README.md` has no "To be completed" section
 - [ ] No outcome appears by feature anywhere in the pull request
 
