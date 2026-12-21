@@ -1,4 +1,5 @@
-"""The judging run's safeguards (ADR 0003 §10; D51, D54): no leak, the protocol frozen, run once, a clean tree.
+"""The judging run's safeguards (ADR 0003 §10; D51, D54, D64): no leak, the right folds, the
+protocol frozen, run once, a clean tree.
 
 Written before the guard itself, so it states what the guard must refuse.
 """
@@ -6,10 +7,13 @@ Written before the guard itself, so it states what the guard must refuse.
 import hashlib
 import json
 import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
+from uplift_targeting.data.folds import HASHES_KEY, FoldError, fold_sha256, outer_folds
 from uplift_targeting.evaluate.judge_guard import (
     FreezeError,
     LeakError,
@@ -19,6 +23,7 @@ from uplift_targeting.evaluate.judge_guard import (
     check_no_leak,
     check_not_already_judged,
     load_selection_logs,
+    preflight,
     record_freeze,
 )
 
@@ -121,6 +126,12 @@ def test_no_freeze_record_means_no_judging(tmp_path):
         check_freeze(adr, tmp_path / "missing.yaml")
 
 
+def test_the_real_protocol_is_still_frozen():
+    """Fails if anyone edits ADR 0003, even its Status line (D59, H6)."""
+    root = Path(__file__).resolve().parents[1]
+    check_freeze(root / "docs/decisions/0003-evaluation-protocol.md", root / "configs/protocol_freeze.yaml")
+
+
 # --- run once (D54) and a clean tree (D51) ------------------------------------------------------------------------
 
 
@@ -164,3 +175,75 @@ def test_uncommitted_changes_block_judging(repo):
     (repo / "new.py").write_text("print(1)\n")
     with pytest.raises(FreezeError, match="uncommitted"):
         check_clean_tree(repo)
+
+
+# --- preflight: every check together ------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def run(repo, campaign):
+    """Everything an honest judging run hands to preflight, in a committed repository."""
+    folds = outer_folds(campaign, seed=0)
+    (repo / "adr.md").write_text("protocol\n")
+    record_freeze(repo / "adr.md", repo / "freeze.yaml")
+    (repo / "folds.yaml").write_text(yaml.safe_dump({HASHES_KEY: {0: fold_sha256(folds)}}))
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "frozen")
+    return {
+        "repo": repo,
+        "adr": repo / "adr.md",
+        "freeze_file": repo / "freeze.yaml",
+        "report": repo / "evaluation.md",
+        "fold_hashes": repo / "folds.yaml",
+        "df": campaign,
+        "folds": folds,
+        "logs": [honest_log(k, folds) for k in range(5)],
+        "seed": 0,
+        "score_model": np.array([f"seed0-fold{k}" for k in folds]),
+    }
+
+
+def test_preflight_passes_an_honest_run_and_returns_the_header(run):
+    header = preflight(**run)
+    assert header == {
+        "commit": git(run["repo"], "rev-parse", "HEAD").stdout.strip(),
+        "adr_0003_sha256": hashlib.sha256(b"protocol\n").hexdigest(),
+        "folds_sha256": fold_sha256(run["folds"]),
+        "rerun_reason": None,
+    }
+
+
+def test_preflight_refuses_a_fold_file_with_one_changed_row(run):
+    """The logs agree with the edited folds, so the leak guard alone sees nothing wrong (review 02c, F4)."""
+    changed = run["folds"].copy()
+    changed[7] = (changed[7] + 1) % 5
+    run["folds"], run["logs"] = changed, [honest_log(k, changed) for k in range(5)]
+    run["score_model"] = np.array([f"seed0-fold{k}" for k in changed])
+    check_no_leak(changed, run["logs"], seed=0, score_model=run["score_model"])
+    with pytest.raises(FoldError, match="row 7"):
+        preflight(**run)
+
+
+def test_preflight_refuses_what_each_other_check_refuses(run):
+    leaky = [honest_log(k, run["folds"]) for k in range(5)]
+    leaky[2]["indices"]["refit"].append(leaky[2]["scored"][0])
+    with pytest.raises(LeakError, match="fold 2.*refit"):
+        preflight(**{**run, "logs": leaky})
+
+    (run["repo"] / "stray.py").write_text("x = 1\n")
+    with pytest.raises(FreezeError, match="uncommitted"):
+        preflight(**run)
+    (run["repo"] / "stray.py").unlink()
+
+    run["adr"].write_text("protocol, edited\n")
+    git(run["repo"], "commit", "-qam", "edit the protocol")
+    with pytest.raises(FreezeError, match="changed"):
+        preflight(**run)
+    git(run["repo"], "revert", "--no-edit", "HEAD")
+
+    run["report"].write_text("PASS\n")
+    git(run["repo"], "add", "evaluation.md")
+    git(run["repo"], "commit", "-q", "-m", "judged")
+    with pytest.raises(RerunError):
+        preflight(**run)
+    assert preflight(**run, rerun_reason="D99")["rerun_reason"] == "D99"

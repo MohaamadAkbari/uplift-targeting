@@ -1,8 +1,10 @@
-"""Safeguards that run before the judging run computes anything (ADR 0003 §10; D51, D54).
+"""Safeguards that run before the judging run computes anything (ADR 0003 §10; D51, D54, D64).
 
 There is no untouched test set (L5). These checks are the protection against choosing and judging on the same
 customers, against changing the protocol after the fact, and against rerunning until a result looks good:
 
+- check_folds (data/folds.py): the folds are the ones the seed gives, and match the recorded SHA-256 (D64). The leak
+  guard trusts the folds it is given, so this runs first.
 - check_no_leak: no row of outer fold k was used to fit, select or refit anything for fold k, and fold k's scores
   came from fold k's model and cover exactly its customers.
 - check_freeze: ADR 0003 is byte-for-byte the version whose SHA-256 was recorded when the owner approved it.
@@ -19,7 +21,10 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import yaml
+
+from uplift_targeting.data.folds import check_folds
 
 ROLES = ("inner_fit", "selection", "mu_fit", "refit")
 FREEZE_KEY = "adr_0003_sha256"
@@ -168,16 +173,22 @@ def preflight(
     adr: str | Path,
     freeze_file: str | Path,
     report: str | Path,
+    fold_hashes: str | Path,
+    df: pd.DataFrame,
     folds,
     logs: Iterable[dict],
     seed: int,
     score_model=None,
     rerun_reason: str | None = None,
 ) -> dict:
-    """Every check, in order. Returns what the report's header records."""
+    """Every check, in order. Returns what the report's header records.
+
+    df is the whole data file, in its own order; fold_hashes is configs/folds.yaml.
+    """
     check_clean_tree(repo)
     frozen = check_freeze(adr, freeze_file)
     reason = check_not_already_judged(repo, report, rerun_reason)
+    folds_sha256 = check_folds(folds, df, seed, fold_hashes)
     check_no_leak(folds, list(logs), seed=seed, score_model=score_model)
     commit = _git(repo, "rev-parse", "HEAD").stdout.strip()
-    return {"commit": commit, "adr_0003_sha256": frozen, "rerun_reason": reason}
+    return {"commit": commit, "adr_0003_sha256": frozen, "folds_sha256": folds_sha256, "rerun_reason": reason}
