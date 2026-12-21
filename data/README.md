@@ -61,7 +61,7 @@ fixed columns, built by name in `features/build.py`; the treatment and the outco
 
 - **The data rules are code.** `check_contract` in `data/checks.py` stops the run if any rule breaks. For example, spend
   must be above 0 exactly when `conversion` is 1, and every buyer must have visited.
-- **The random split holds up.** All three randomisation tests pass (D60).
+- **The random split holds up.** All four randomisation tests pass (D60, D69).
 - **Buyers are rare:** 578 of 64,000 (0.90%). The largest spend is $499.00, shared by 12 buyers. The noise comes from
   having few buyers, not from a few huge orders.
 - **Identical rows are kept.** 8,211 customers share all seven features with someone else. Of those, 7,947 are at the

@@ -105,14 +105,17 @@ def recorded_sha256(seed: int, hashes: str | Path = HASHES) -> str:
 
 
 def check_folds(folds: np.ndarray, df: pd.DataFrame, seed: int, hashes: str | Path = HASHES) -> str:
-    """Refuse unless `folds` are the seed's folds, rebuilt now, and match the recorded SHA-256. Returns it."""
+    """Refuse unless `folds` are the seed's folds, rebuilt now, and match the recorded SHA-256. Returns it.
+
+    The folds depend on the arm, the conversion and the row order only, so this says nothing about the other columns.
+    """
     recorded = recorded_sha256(seed, hashes)
     rebuilt = outer_folds(df, seed)
     found = fold_sha256(rebuilt)
     if found != recorded:
         raise FoldError(
             f"seed {seed}: the folds rebuilt from the data don't match {hashes} ({found[:12]} != {recorded[:12]}). "
-            "The data, its order or scikit-learn's split has changed"
+            "The arms, conversions or row order of the data, or scikit-learn's split, have changed"
         )
     folds = np.asarray(folds)
     if folds.shape != rebuilt.shape:

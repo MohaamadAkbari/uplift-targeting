@@ -4,8 +4,9 @@ Rule for this module (D26, L5): nothing here relates an outcome to a feature. Th
 are judged, and there is no untouched test set. The signatures enforce it: the balance functions take the features and
 the arm, and the spend profile takes spend alone. Only the contract sees the whole frame, and it returns nothing.
 
-The randomisation gate is D60: three tests, each needing p >= 0.01. The propensity AUC and the standardised differences
-stop the project only at the far looser limits of the completion plan, which miss real faults on their own.
+The randomisation gate is four tests, each needing p >= 0.01 (D60, D69): the arm sizes, two joint F-tests that compare
+averages, and a shuffle test that also sees patterns the averages hide. An AUC above 0.55 or a standardised difference
+above 0.1 stops the project too, but those limits miss real faults on their own.
 """
 
 from __future__ import annotations
@@ -19,8 +20,8 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
-from uplift_targeting.data.hillstrom import CONTROL, EMAILS, N_ROWS
-from uplift_targeting.features.build import CATEGORIES, FLAGS, REFERENCE_COLUMNS
+from uplift_targeting.data.hillstrom import CONTROL, EMAILS, N_ROWS, OUTCOMES
+from uplift_targeting.features.build import CATEGORIES, FEATURES, FLAGS, REFERENCE_COLUMNS
 
 P_MIN = 0.01  # each randomisation test (D60)
 AUC_STOP = 0.55
@@ -53,11 +54,15 @@ class ContractError(ValueError):
 
 def check_contract(df: pd.DataFrame, n_rows: int = N_ROWS) -> None:
     """Raise ContractError, listing every broken rule, unless the frame is what the formulation describes (§2, §4)."""
+    absent = [name for name in (*FEATURES, "arm", "emailed", *OUTCOMES) if name not in df.columns]
+    if absent:
+        raise ContractError(f"missing columns: {absent}")
     rules = {
         f"{n_rows:,} rows": len(df) == n_rows,
         "no missing values": not df.isna().any(axis=None),
         "recency is a whole number from 1 to 12": df["recency"].isin(range(1, 13)).all(),
         "history is above 0": (df["history"] > 0).all(),
+        "history and spend are finite": np.isfinite(df[["history", "spend"]].to_numpy(dtype=float)).all(),
         "every customer bought men's or women's merchandise": ((df["mens"] == 1) | (df["womens"] == 1)).all(),
         "only the three known arms": df["arm"].isin(ARMS).all(),
         "emailed is true exactly outside the no-email arm": (df["emailed"] == (df["arm"] != CONTROL)).all(),
@@ -107,10 +112,25 @@ class Balance:
 @dataclass(frozen=True)
 class Propensity:
     auc: float
-    null: np.ndarray  # the AUC after each permutation of `emailed`; empty if none were run
+    null: np.ndarray  # the AUC after each shuffle of `emailed`; empty if none were run
+
+    @property
+    def p_value(self) -> float:
+        """How often a shuffle scores at least as high as the real assignment (D69).
+
+        NaN if there are too few shuffles for the test ever to fail: the smallest p-value is 1 / (1 + shuffles).
+        """
+        smallest = 1 / (1 + self.null.size)
+        if smallest >= P_MIN:
+            return float("nan")
+        return float(smallest * (1 + (self.null >= self.auc).sum()))
+
+    @property
+    def passed(self) -> bool:
+        return self.p_value >= P_MIN  # False for NaN
 
     def null_interval(self) -> tuple[float, float] | None:
-        """The central 95% of the permutation AUCs."""
+        """The central 95% of the shuffled AUCs."""
         if self.null.size == 0:
             return None
         low, high = np.percentile(self.null, [2.5, 97.5])
@@ -128,10 +148,16 @@ def arm_sizes(arm) -> ArmSizes:
 
 
 def standardised_differences(first: pd.DataFrame, second: pd.DataFrame) -> pd.Series:
-    """(mean of first - mean of second) / sqrt(the average of the two variances), per column."""
+    """(mean of first - mean of second) / sqrt(the average of the two variances), per column.
+
+    A column that doesn't vary inside either group gives 0 if the groups agree, and infinity if they don't.
+    """
     spread = np.sqrt((first.var() + second.var()) / 2)
     gap = first.mean() - second.mean()
-    return (gap / spread).where(spread > 0, 0.0)  # a column constant in both groups can't differ within them
+    # The mean of a constant like 29.99 is off by a rounding error, so compare with a tolerance, not with zero
+    rounding = 1e-9 * (first.abs().max() + second.abs().max())
+    separated = (np.sign(gap) * np.inf).where(gap.abs() > rounding, 0.0)
+    return (gap / spread).where(spread > rounding, separated)
 
 
 def joint_f_test(X: pd.DataFrame, group) -> Test:
@@ -186,7 +212,7 @@ def _cross_fitted_auc(X: np.ndarray, y: np.ndarray, seed: int) -> float:
 
 
 def propensity_auc(X: pd.DataFrame, emailed, n_permutations: int = N_PERMUTATIONS, seed: int = SEED) -> Propensity:
-    """Can a model tell who was emailed? Mean held-out AUC over 5 folds, beside the AUCs with `emailed` shuffled (D62).
+    """Can a model tell who was emailed? Mean held-out AUC over 5 folds, with `emailed` real and shuffled (D62, D69).
 
     A diagnostic only: the policy-value estimators use the known propensity (D40), never this model.
     """
@@ -205,13 +231,18 @@ class Randomisation:
 
     @property
     def problems(self) -> list[str]:
-        """Every reason to stop the project (D60). Empty when the randomisation holds up."""
+        """Every reason to stop the project (D60, D69). Empty when the randomisation holds up."""
         found = []
         if not self.sizes.test.passed:
             found.append(f"arm sizes: p = {self.sizes.test.p_value:.2g}")
         for contrast, test in self.balance.tests.items():
             if not test.passed:
                 found.append(f"joint balance, {contrast}: p = {test.p_value:.2g}")
+        shuffles, p = self.propensity.null.size, self.propensity.p_value
+        if np.isnan(p):
+            found.append(f"shuffle test: {shuffles} shuffles are too few for it to fail")
+        elif not self.propensity.passed:
+            found.append(f"shuffle test, AUC {self.propensity.auc:.3f}: p = {p:.2g}")
         if not self.propensity.auc <= AUC_STOP:
             found.append(f"propensity AUC {self.propensity.auc:.3f} is above {AUC_STOP}")
         for contrast in CONTRASTS:

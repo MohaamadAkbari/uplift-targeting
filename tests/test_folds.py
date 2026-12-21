@@ -150,11 +150,17 @@ def test_folds_of_another_size_or_seed_are_refused(full_campaign, outer, hashes)
         fm.check_folds(outer, full_campaign, 9, hashes)
 
 
-def test_changed_data_is_refused_even_if_the_folds_agree_with_it(full_campaign, hashes):
-    """The recorded SHA-256 catches what a rebuild alone can't: data that changed before the folds were built."""
+def test_a_changed_row_order_is_refused_even_if_the_folds_agree_with_it(full_campaign, hashes):
+    """The recorded SHA-256 catches what a rebuild alone can't: rows reordered before the folds were built."""
     reordered = full_campaign.iloc[::-1].reset_index(drop=True)
-    with pytest.raises(fm.FoldError, match="don't match"):
+    with pytest.raises(fm.FoldError, match="arms, conversions or row order"):
         fm.check_folds(fm.outer_folds(reordered, 0), reordered, 0, hashes)
+
+
+def test_the_fold_check_does_not_vouch_for_other_columns(full_campaign, outer, hashes):
+    """A known limit: folds depend only on the arm, conversion and row order. The file's own SHA-256 covers the rest,
+    and the judge will check it (D71)."""
+    fm.check_folds(outer, full_campaign.assign(spend=full_campaign.spend * 2), 0, hashes)
 
 
 def test_make_folds_writes_nothing_if_any_seed_is_wrong(full_campaign, tmp_path, monkeypatch):

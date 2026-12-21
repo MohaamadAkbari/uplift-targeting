@@ -1,6 +1,6 @@
 # The SHA-256 of each seed's outer folds: the fold numbers as int8, in file order (D64, ADR 0003 section 2).
 # `make folds` and `make judge` rebuild the folds from the seed and refuse if they don't match. Never update a value to
-# make a run pass: a mismatch means the data or the split has changed, and so has the protocol's judging set-up.
+# make a run pass: a mismatch means the arms, conversions, row order or split have changed, and so has the judging set-up.
 outer_folds_sha256:
   0: 98d52e49af64e1d00dc421e15b3b6b5bd5c9c4bafd9c6f147dbcfba90e66ae2b
   1: 309e43cd24e5e4ac3b58e6c440a98d24f2e9202ff365b4d1752963c694add472

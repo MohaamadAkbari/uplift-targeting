@@ -25,7 +25,15 @@ from uplift_targeting.features.build import FEATURES, build_features
 
 
 def fmt_p(p: float) -> str:
+    if p != p:  # NaN
+        return "n/a"
     return "< 0.001" if p < 0.001 else f"{p:.3f}"
+
+
+def fmt_shuffle_p(p: float) -> str:
+    """Above 0.10 the exact value moves with the scikit-learn version (0.368 on 1.10, 0.348 on 1.5 for this file),
+    because the shuffled models change a little. Below it, where the verdict could turn, the value is shown."""
+    return "> 0.10" if p >= 0.10 else fmt_p(p)
 
 
 def fmt_result(ok: bool) -> str:
@@ -50,8 +58,8 @@ def randomisation_section(result: Randomisation) -> list[str]:
     lines = [
         "## Randomisation",
         "",
-        f"The gate is three tests, each needing p ≥ {P_MIN} (D60). A high p-value means the arms look like a "
-        "fair random split.",
+        f"The gate is four tests, each needing p ≥ {P_MIN} (D60, D69). A high p-value means the arms look like a fair "
+        "random split.",
         "",
         "| Gate | Result | p-value | |",
         "| --- | --- | ---: | --- |",
@@ -63,29 +71,29 @@ def randomisation_section(result: Randomisation) -> list[str]:
             f"| All features together, {contrast} (F-test) | F = {test.statistic:.3f} | {fmt_p(test.p_value)} "
             f"| {fmt_result(test.passed)} |"
         )
-    worst = max(result.balance.largest(contrast) for contrast in CONTRASTS)
     lines += [
+        f"| Can a model tell who was emailed? (shuffle test) | AUC = {propensity.auc:.3f} "
+        f"| {fmt_shuffle_p(propensity.p_value)} | {fmt_result(propensity.passed)} |",
         "",
-        "Two wider limits also stop the project. They are too loose to be the gate: a planted fault that the F-test "
-        "catches passes both (D60).",
-        "",
-        "| Limit | Value | Stop if above | |",
-        "| --- | ---: | ---: | --- |",
-        f"| AUC of a model predicting who was emailed | {propensity.auc:.3f} | {AUC_STOP:.2f} "
-        f"| {fmt_result(propensity.auc <= AUC_STOP)} |",
-        f"| Largest standardised difference, any contrast | {worst:.3f} | {SMD_STOP:.2f} "
-        f"| {fmt_result(worst <= SMD_STOP)} |",
+        "The F-tests compare averages. The shuffle test also sees faults that leave the averages alone, such as "
+        "too many customers at both extremes.",
         "",
     ]
     interval = propensity.null_interval()
     if interval is not None:
-        inside = interval[0] <= propensity.auc <= interval[1]
         lines += [
             f"With the email assignment shuffled {propensity.null.size} times (seed {SEED}), 95% of AUCs fall between "
-            f"{interval[0]:.3f} and {interval[1]:.3f}. The real AUC is {'inside' if inside else '**outside**'} that "
-            f"range{', so the model finds no trace of who was chosen' if inside else ''}.",
+            f"{interval[0]:.3f} and {interval[1]:.3f}. The p-value is how often a shuffle scores at least as high as "
+            'the real assignment. Above 0.10 it is shown as "> 0.10", because its exact value shifts a '
+            "little between scikit-learn versions.",
             "",
         ]
+    worst = max(result.balance.largest(contrast) for contrast in CONTRASTS)
+    lines += [
+        f"Two wider limits also stop the project: an AUC above {AUC_STOP:.2f}, or a standardised difference above "
+        f"{SMD_STOP:.2f}. The largest difference here is {worst:.3f}.",
+        "",
+    ]
     return lines
 
 
@@ -148,7 +156,7 @@ def build_report(
     result = checks.check_randomisation(X, df["arm"], n_permutations)
     if result.passed:
         verdict = [
-            f"All three tests pass: on the {len(FEATURES)} features, the three arms look like a fair random split. The "
+            f"All four tests pass: on the {len(FEATURES)} features, the three arms look like a fair random split. The "
             "checks can't see a difference in anything the file doesn't record."
         ]
     else:
