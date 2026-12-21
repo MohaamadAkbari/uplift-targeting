@@ -11,7 +11,7 @@ campaign earns the most *incremental* profit.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Status: Phase 1](https://img.shields.io/badge/status-phase%201%20%C2%B7%20formulation-orange.svg)](#roadmap)
+[![Status: Phase 3](https://img.shields.io/badge/status-phase%203%20%C2%B7%20pipeline-orange.svg)](#roadmap)
 [![Causal ML](https://img.shields.io/badge/causal%20ML-uplift%20modelling-6f42c1.svg)](#approach)
 
 [Problem](#the-problem) · [Approach](#approach) · [Data](#data) · [Roadmap](#roadmap) ·
@@ -31,14 +31,15 @@ campaign data. It then turns the estimates into a targeting list that maximises 
 budget. Every phase follows a production lifecycle: framing, data checks, baselines, models, causal evaluation, a
 decision layer, deployment, monitoring and iteration.
 
-> **Status: Phases 0–1 done; Phases 2–3 (data checks and pipeline) next.** No model has been fitted yet. The
+> **Status: Phases 0–3 done; Phase 4 (baselines) next.** No uplift or response model has been fitted yet. The
 > evaluation protocol ([ADR 0003](docs/decisions/0003-evaluation-protocol.md)) is fixed before any model runs. The
 > [roadmap](#roadmap) shows what is planned and what is done; this README is updated as each phase closes.
 
 ## Findings so far
 
-From the [problem brief](docs/01_problem_brief.md) and the [preliminary check](reports/preliminary_check.md),
-under the stated economics (30% margin, $0.10 per email, a 10% discount for emailed buyers):
+From the [problem brief](docs/01_problem_brief.md), the [preliminary check](reports/preliminary_check.md) and the
+[data checks](reports/data_checks.md), under the stated economics (30% margin, $0.10 per email, a 10% discount for
+emailed buyers):
 
 - **Emailing everyone doesn't pay.** The email clearly changes behaviour (conversions +0.50 points
   [+0.35, +0.64]), but profit from emailing everyone is −$0.046 per customer [−$0.108, +$0.009]: no evidence of a
@@ -49,6 +50,8 @@ under the stated economics (30% margin, $0.10 per email, a 10% discount for emai
   expected to lose.
 - **The profit signal is thin:** 578 of 64,000 customers bought (0.90%). Success is therefore judged by cross-fitting
   on all customers, not on a small held-out test ([ADR 0002](docs/decisions/0002-success-target.md)).
+- **The random split holds up,** so differences between the groups can be read as effects of the email. All four
+  randomisation tests pass, and each one is checked against a planted fault.
 
 ## The problem
 
@@ -132,8 +135,8 @@ Hillstrom and checks its SHA-256 before anything is computed (D15, D19).
 | --- | --- | --- | :---: |
 | 0 · Problem | Value matrix, economics, the four customer types | [Problem brief](docs/01_problem_brief.md), [preliminary check](reports/preliminary_check.md), [ADR 0001](docs/decisions/0001-economics.md), [ADR 0002](docs/decisions/0002-success-target.md) | ✅ |
 | 1 · Formulation | CATE target, metrics, the cross-fitting protocol | [ML formulation](docs/02_ml_formulation.md), [ADR 0003](docs/decisions/0003-evaluation-protocol.md) (evaluation protocol), `evaluate/policy_value.py`, `evaluate/judge_guard.py` | ✅ |
-| 2 · Data | Randomisation check (propensity AUC ≈ 0.5), balance, outcome rates by arm | `data/README.md`, `reports/data_checks.md` | ⬜ |
-| 3 · Pipeline | Features and cross-fitting folds stratified by arm and conversion; a tested package | `src/`, `tests/` | ⬜ |
+| 2 · Data | Randomisation gate (four tests), balance, spend profile, data card | [Data card](data/README.md), [data checks](reports/data_checks.md), [ADR 0004](docs/decisions/0004-capped-spend-sensitivity.md) (capped-spend sensitivity) | ✅ |
+| 3 · Pipeline | Features and cross-fitting folds stratified by arm and conversion; a tested package | `features/build.py`, `data/folds.py`, `configs/folds.yaml` | ✅ |
 | 4 · Baselines | Random, treat-everyone, response model | `reports/baselines.md` | ⬜ |
 | 5 · Models | S/T/X/DR-learners, transformed outcome, class transformation, causal forest, chosen by nested selection inside each training fold (ADR 0003) | `reports/experiments.md` | ⬜ |
 | 6 · Evaluation | Qini/uplift curves with bootstrap bands, calibration by decile, model card | `reports/evaluation.md` | ⬜ |
@@ -175,22 +178,25 @@ Every decision is in the [decision log](docs/decision_log.md) (D01…); the larg
 uplift-targeting/
 ├── .github/                    CI workflow, pull-request template, Dependabot
 ├── configs/
-│   └── economics.yaml          margin, email cost, discount, budget, control share (ADR 0001)
+│   ├── economics.yaml          margin, email cost, discount, budget, control share (ADR 0001)
+│   ├── folds.yaml              SHA-256 of each seed's cross-fitting folds (D64)
+│   └── protocol_freeze.yaml    SHA-256 of the frozen evaluation protocol (D51)
 ├── data/
 │   └── README.md               data card; the data itself is never committed
 ├── docs/
-│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–02b)
+│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–03a)
 │   ├── decision_log.md         every decision that shapes results (D01…)
 │   ├── limitations.md          what the project cannot show, and what was decided about each
-│   └── decisions/              decision records (0001 economics, 0002 success target, 0003 evaluation protocol)
+│   └── decisions/              decision records (0001 economics, 0002 success target, 0003 evaluation protocol,
+│                               0004 capped-spend sensitivity)
 ├── monitoring/                 control-group lift and drift monitors (Phase 9)
 ├── notebooks/                  exploratory analysis
-├── reports/                    generated reports (preliminary_check.md: make preliminary)
+├── reports/                    generated reports (make preliminary, make eda)
 ├── scripts/                    entry points for report scripts
 ├── src/uplift_targeting/
 │   ├── config.py               the economics: loader, customer_profit, email_value
-│   ├── data/                   Hillstrom download, checksum and loader; later randomisation checks, splits
-│   ├── features/               preprocessing
+│   ├── data/                   Hillstrom download and loader, data checks and their report, folds
+│   ├── features/               the feature matrix: seven features in 11 fixed columns
 │   ├── models/                 baselines and uplift learners
 │   ├── evaluate/               policy value (IPW/AIPW), Qini, AUUC, paired bootstrap, the judging guard
 │   ├── policy/                 budget-constrained targeting (knapsack, MILP)
@@ -218,6 +224,8 @@ make help      # every target
 
 make data          # download Hillstrom (64,000 rows) and verify its SHA-256
 make preliminary   # rebuild reports/preliminary_check.md (about 10 seconds)
+make eda           # rebuild reports/data_checks.md (a few minutes)
+make folds         # build the cross-fitting folds and check them against configs/folds.yaml
 ```
 
 The model libraries are an optional extra (`make install-uplift`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the
