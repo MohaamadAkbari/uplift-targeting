@@ -158,3 +158,10 @@ owner confirmed D52 on 20 December 2026.
 | D69 | **The randomisation gate has a fourth test: the AUC's permutation p-value must be ≥ 0.01** (amends D60), from the 200 shuffles already run. With no shuffles, the gate doesn't pass. Men's vs women's email gets the same test in pull request 8. Set after the manager saw that the data passes (p = 0.37) | The F-tests compare averages. A planted swap of 500 customers with extreme recency against 500 with middling recency passed all three tests (p = 0.54), with an AUC of 0.525 against a maximum of 0.511 in 200 shuffles | Lower the 0.55 limit; add squared and binned features to the F-test | Accepted |
 | D70 | **Pull request 5 tightens the leak guard:** no empty role, and `refit` must be exactly the fold's allowed training rows | The guard accepts a log that records no rows, so forgetting to log looks honest | Trust the logs | Accepted |
 | D71 | **The judge loads and verifies the data file itself** (D15) and builds its paths from the repository root, in pull request 7 | `preflight` takes the data frame on trust: a frame with every spend doubled passes the fold check | Hash the data frame | Accepted |
+
+## M. Pull request 4 merge check ([`docs/03b_pr4_merge_check.md`](03b_pr4_merge_check.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D72 | **Pull request 4 is accepted; Phases 2 and 3 close when it is merged** | All five merge conditions of review 03a are met; the fixes were checked on a fresh clone on Python 3.10 and 3.13 | Another full review (D33 asks for one review per pull request) | Accepted |
+| D73 | **The data checks report shows the shuffle test's p-value as "> 0.10" above 0.10, and exactly below it** | Its exact value moves between scikit-learn versions (0.368 on 1.10, 0.348 on 1.5), which would make the report differ by machine; below 0.10, where the verdict could turn, it is exact | Pin scikit-learn; show the value and accept the difference | Accepted |
