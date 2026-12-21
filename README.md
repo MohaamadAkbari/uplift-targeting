@@ -31,7 +31,8 @@ campaign data. It then turns the estimates into a targeting list that maximises 
 budget. Every phase follows a production lifecycle: framing, data checks, baselines, models, causal evaluation, a
 decision layer, deployment, monitoring and iteration.
 
-> **Status: Phase 0 done; Phase 1 (formulation) next.** No model has been fitted yet. The
+> **Status: Phases 0–1 done; Phases 2–3 (data checks and pipeline) next.** No model has been fitted yet. The
+> evaluation protocol ([ADR 0003](docs/decisions/0003-evaluation-protocol.md)) is fixed before any model runs. The
 > [roadmap](#roadmap) shows what is planned and what is done; this README is updated as each phase closes.
 
 ## Findings so far
@@ -130,11 +131,11 @@ Hillstrom and checks its SHA-256 before anything is computed (D15, D19).
 | Phase | Goal | Planned output | Status |
 | --- | --- | --- | :---: |
 | 0 · Problem | Value matrix, economics, the four customer types | [Problem brief](docs/01_problem_brief.md), [preliminary check](reports/preliminary_check.md), [ADR 0001](docs/decisions/0001-economics.md), [ADR 0002](docs/decisions/0002-success-target.md) | ✅ |
-| 1 · Formulation | CATE target, metrics, the cross-fitting protocol | `docs/02_ml_formulation.md` | 🔄 |
-| 2 · Data | Randomisation check (propensity AUC ≈ 0.5), balance, outcome rates by arm | `data/README.md`, `notebooks/01_eda.ipynb` | ⬜ |
-| 3 · Pipeline | Splits stratified by treatment and outcome; a tested package | `src/`, `tests/` | ⬜ |
+| 1 · Formulation | CATE target, metrics, the cross-fitting protocol | [ML formulation](docs/02_ml_formulation.md), [ADR 0003](docs/decisions/0003-evaluation-protocol.md) (evaluation protocol), `evaluate/policy_value.py`, `evaluate/judge_guard.py` | ✅ |
+| 2 · Data | Randomisation check (propensity AUC ≈ 0.5), balance, outcome rates by arm | `data/README.md`, `reports/data_checks.md` | ⬜ |
+| 3 · Pipeline | Features and cross-fitting folds stratified by arm and conversion; a tested package | `src/`, `tests/` | ⬜ |
 | 4 · Baselines | Random, treat-everyone, response model | `reports/baselines.md` | ⬜ |
-| 5 · Models | S/T/X/DR-learners, class transformation, causal forest, tuned on validation Qini | `reports/experiments.md` | ⬜ |
+| 5 · Models | S/T/X/DR-learners, transformed outcome, class transformation, causal forest, chosen by nested selection inside each training fold (ADR 0003) | `reports/experiments.md` | ⬜ |
 | 6 · Evaluation | Qini/uplift curves with bootstrap bands, calibration by decile, model card | `reports/evaluation.md` | ⬜ |
 | 7 · Decision layer | Knapsack, multi-treatment MILP, off-policy value | `reports/decision_policy.md` | ⬜ |
 | 8 · Deployment | Weekly batch job, what-if-budget API, Docker, CI | `docs/deployment.md` | ⬜ |
@@ -146,15 +147,21 @@ the marginal return?").
 **Stretch goals:** off-policy learning for several treatments; explaining heterogeneous effects with SHAP on the CATE
 model.
 
-### Open decisions (Phase 0)
+### Key decisions
 
-These are settled with the business owner and recorded as decision records in [`docs/decisions/`](docs/decisions/):
+Every decision is in the [decision log](docs/decision_log.md) (D01…); the larger ones have a record in
+[`docs/decisions/`](docs/decisions/).
 
-1. Dataset order: Hillstrom first, then Criteo, or Criteo straight away?
-2. Economics: cost per contact, margin per conversion, campaign budget.
-3. Outcome: visits or conversions (much rarer, ~0.29%)?
-4. Single treatment only, or the multi-treatment MILP as well?
-5. Size of the permanent control group in production.
+- **Data:** Hillstrom for the full system; Criteo as a time-boxed scale test on conversions (D10, D37).
+- **Economics:** 30% margin, $0.10 per email, a 10% discount for emailed buyers, with a no-discount sensitivity
+  (D03, D04, [ADR 0001](docs/decisions/0001-economics.md)).
+- **Objective:** incremental two-week profit; conversions as the second gate (D05, D09).
+- **Treatments:** any email vs none for the verdict; the per-customer choice of email in Phase 7 (D02, D35).
+- **Success:** at a 30% budget, beat the response model on profit with a 95% interval above zero, judged once on
+  cross-fitted scores for all 64,000 customers ([ADR 0002](docs/decisions/0002-success-target.md),
+  [ADR 0003](docs/decisions/0003-evaluation-protocol.md)). A pass that comes from emailing almost no one is reported
+  as a pass by abstention (D52).
+- **Production control group:** 10%; it reads conversions per campaign and profit pooled across campaigns (D11, D38).
 
 ### Known pitfalls this project guards against
 
@@ -172,10 +179,10 @@ uplift-targeting/
 ├── data/
 │   └── README.md               data card; the data itself is never committed
 ├── docs/
-│   ├── 00_phase0_manager_brief.md, 01_problem_brief.md
+│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–02b)
 │   ├── decision_log.md         every decision that shapes results (D01…)
 │   ├── limitations.md          what the project cannot show, and what was decided about each
-│   └── decisions/              architecture decision records (0001 economics, 0002 success target)
+│   └── decisions/              decision records (0001 economics, 0002 success target, 0003 evaluation protocol)
 ├── monitoring/                 control-group lift and drift monitors (Phase 9)
 ├── notebooks/                  exploratory analysis
 ├── reports/                    generated reports (preliminary_check.md: make preliminary)
@@ -185,7 +192,7 @@ uplift-targeting/
 │   ├── data/                   Hillstrom download, checksum and loader; later randomisation checks, splits
 │   ├── features/               preprocessing
 │   ├── models/                 baselines and uplift learners
-│   ├── evaluate/               Qini, AUUC, uplift calibration, bootstrap intervals
+│   ├── evaluate/               policy value (IPW/AIPW), Qini, AUUC, paired bootstrap, the judging guard
 │   ├── policy/                 budget-constrained targeting (knapsack, MILP)
 │   ├── serve/                  batch scoring and the what-if-budget API
 │   └── monitor/                control-group lift and drift

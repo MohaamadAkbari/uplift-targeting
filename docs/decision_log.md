@@ -66,3 +66,67 @@ manager's data check). Record: [`docs/00_phase0_manager_brief.md`](00_phase0_man
 | D29 | **Pull request #2 is merged with a merge commit**, titled "Phase 0: problem brief, economics, preliminary check", with the problem brief as its description, once the owner confirms D03–D09 on it | The description is the merge record | Squash-merge (loses the review trail) | Accepted |
 | D30 | **Dependabot's pull request #1 is recreated after #2 is merged, then merged when green** (replaces D24's rebase, which Dependabot ignored). If Dependabot doesn't respond within a day, close #1; the monthly run opens a fresh one | Its change (checkout and setup-python to v7; both tags exist) is sound; only its base is stale | Update the branch by hand (Dependabot then stops maintaining it) | Accepted |
 | D31 | **Phase 0 closes when #2 and #1 are merged;** the Phase 1 brief follows, starting with the cross-fitting protocol | — | — | Accepted |
+
+## E. Phase 0 final check and completion plan ([`docs/01c_manager_completion_plan.md`](01c_manager_completion_plan.md))
+
+The owner confirmed D33–D38 on 20 December 2026; D34–D36 are written into ADR 0003.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D32 | **Phase 0 is closed** with #2 merged at `9a640fe`. The default merge message is accepted; the pull request page carries the record (title and brief set after the merge). History is not rewritten | Rewriting `main` costs more than a default merge message | Force-push a corrected merge commit | Accepted |
+| D33 | **The rest of the project is eight pull requests (Phase 1 to v1.0), about 34 hours.** One brief and one review each; a closing review only after a High finding. A phase 50% over its hours loses its stretch items first | P02 is planned at 35–45 h; P01's review cadence would overrun it | One review round per step, as in P01 | Accepted (owner, 20 Dec 2026) |
+| D34 | **The policy value is estimated with AIPW, using the known randomisation propensities; IPW is reported beside it** | Both are unbiased under randomisation; AIPW has lower variance, and variance is the main risk (R1) | IPW only; a difference in means within the targeted group | Accepted (owner, 20 Dec 2026) |
+| D35 | **D09 judges "any email vs none"; a policy's "email" sends one of the two emails at random, 50/50, as in the trial.** The per-customer choice of email (Phase 7) is judged separately | Settles ADR 0002 point 5; the pooled treatment is what the trial randomised | Judge the multi-treatment policy as the main result | Accepted (owner, 20 Dec 2026) |
+| D36 | **The response-model baseline is P(conversion \| emailed)**, LightGBM fitted on emailed customers inside each training fold, emailing the top 30% with no guardrail; ranking by expected spend is a sensitivity | It is the common "email the likeliest buyers" practice | A model on all customers with T as a feature | Accepted (owner, 20 Dec 2026) |
+| D37 | **The Criteo scale test is limited to 3 hours:** a stratified 2-million-row sample, the two best learners, judged on conversions (D10) | Scale is a side result; the budget is tight | All 14 M rows; drop Criteo | Accepted (owner, 20 Dec 2026) |
+| D38 | **Production monitoring reads incremental conversions per campaign, and incremental profit pooled across campaigns** | A 10% control on a 64,000-customer campaign detects about $0.14 of profit lift per customer at 80% power, above every effect seen; it detects about 0.34 points of conversion lift (G5) | Read profit per campaign | Accepted (owner, 20 Dec 2026) |
+
+## F. Phase 1 formulation ([`docs/02_ml_formulation.md`](02_ml_formulation.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D39 | **`history_segment` is not a feature** | It is `history` in seven bins (every bin's range sits inside its label), so it duplicates `history` | Keep both; keep only the bins | Accepted (review 02a; owner, 20 Dec 2026) |
+| D40 | **Policy-value estimators use the observed arm shares as known propensities** (0.6671 for any email; each arm's share per email), not estimated ones | It is the design; IPW for "email everyone" then equals the difference in means exactly | Design values (⅔, ⅓); a fitted propensity model | Accepted (review 02a; owner, 20 Dec 2026) |
+| D41 | **The discount sensitivity refits each learner on Y_profit built at 0%**; the 10% scores are not rescaled | τ at 0% is τ at 10% plus 0.10·E[spend(1) \| x], which needs a separate spend model to rescale; a refit keeps one learner per outcome | Model spend per arm and derive τ for any discount | Accepted (review 02a; owner, 20 Dec 2026) |
+| D42 | **All 64,000 customers are eligible; the budget is a share of them** | All are past-year buyers who were mailed or held out; the data has no other eligibility rule | Exclude low-history customers | Accepted (review 02a; owner, 20 Dec 2026) |
+
+## G. Phase 1 step 1 review ([`docs/02a_manager_review_phase1_step1.md`](02a_manager_review_phase1_step1.md))
+
+D39–D42 are accepted by this review. The owner confirmed D44 on 20 December 2026.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D43 | **The 0% discount sensitivity refits the configurations selected at 10%, fold by fold** (the AIPW outcome models included), with no reselection | Shows the same system without the discount; reselecting doubles the costliest step and mixes a change of economics with a change of model | Rerun nested selection at 0% | Accepted |
+| D44 | **The D09 verdict needs only the response-model comparison's 95% interval above zero.** Against random and email-everyone, the uplift policy needs a higher point estimate; their paired intervals are reported | Fixes before any result what "must also beat" means; one interval gate keeps the verdict from failing on extra tests | An interval above zero for every comparison | Accepted (owner, 20 Dec 2026) |
+
+## H. Phase 1 step 2: evaluation protocol ([ADR 0003](decisions/0003-evaluation-protocol.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D45 | **Nested selection uses the one-standard-error rule** on the mean inner Qini coefficient on profit (3 inner folds), choosing the simplest candidate within one standard error of the best, in a fixed order (S, T, transformed outcome, class transformation, X, DR, causal forest; grid rows in order) | About 30 control buyers per validation fold: differences below the noise should go to the model with less room to overfit | The best mean; an inner policy value at 30% | Amended by D53 |
+| D46 | **The response model is selected by inner log-loss on emailed customers**, with the same grid and the same one-standard-error rule | It predicts purchases, so a purchase-prediction criterion fits; selection stays inside the training folds (ADR 0002 point 2) | Select it by profit Qini (it would become an uplift model) | Accepted |
+| D47 | **Budgets and rankings are applied within each outer fold** (top ⌊b·n_k⌋ of fold k); ties broken by a fixed random permutation | Five fold models can put τ̂ on different scales; pooling them would rank one model against another | Rank all 64,000 out-of-fold scores together | Accepted |
+| D48 | **The conversion gate judges the same policies as the profit gate** (ranked by τ̂ on profit), on Y_conv | D09's second gate asks whether the profit policy also wins on purchases, not whether a separate conversion model would | A separately selected conversion policy | Accepted |
+| D49 | **The learner grids are fixed in ADR 0003** (six shared LightGBM rows; a six-row causal forest grid), not written in PR 6 | PR 5's baseline numbers are seen before PR 6; grids fixed now can't be steered by them | Grids written in PR 6 before it runs | Accepted |
+| D50 | **The AIPW outcome models use one fixed LightGBM configuration (grid row G3), fitted per arm, not tuned** | A poor μ̂ adds variance, not bias, when e is known; tuning adds a loop for little gain; IPW beside AIPW shows what μ̂ contributes | Tune μ̂ by inner MSE | Accepted |
+| D51 | **The judging run is frozen, run once and guarded:** it refuses on a dirty tree or a changed ADR 0003 (SHA-256 in `configs/protocol_freeze.yaml`), refuses a second run without a logged reason, and refuses if any selection or fitting index of fold k is in fold k's held-out set | There is no untouched test set (L5); these checks are the only protection, so they are code, not promises | A written promise not to rerun | Amended by D54 |
+
+## I. Phase 1 step 2 review ([`docs/02b_manager_review_phase1_step2.md`](02b_manager_review_phase1_step2.md))
+
+D46–D50 are accepted by this review. D45 and D51 are amended by D53 and D54, and ADR 0003 carries the amendments. The
+owner confirmed D52 on 20 December 2026.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D52 | **The result line reports the share of customers emailed and ΔV̂(uplift) against emailing no one, with its paired interval.** Under 5% emailed, the verdict reads "PASS by abstention"; "targeting earns incremental profit" is claimed only if that interval is above zero | Emailing everyone doesn't pay and the response policy is likely negative, so a policy that emails almost no one can pass gate 1 by doing nothing | Gate 1 alone; require ΔV̂(uplift) > 0 with an interval for a pass | Accepted (owner, 20 Dec 2026) |
+| D53 | **The one-standard-error rule compares each candidate with the best on paired per-fold differences** (amends D45) | All candidates share the same inner folds; an unpaired SE counts the shared fold-to-fold swing as noise and picks the simplest model almost always | Unpaired SE (D45 as written); the best mean | Accepted |
+| D54 | **The committed `reports/evaluation.md` is the run-once marker;** a rerun needs `--rerun-reason`, written into the report (amends D51) | A marker in the ignored `outputs/` folder disappears on a fresh clone | The `.done` file in `outputs/` | Accepted |
+| D55 | **The compute fallback has two fixed steps:** the causal forest grid cut to its first 3 rows; then, if still over 2 hours, `n_estimators=200` for seeds 1–4 only. Both are settled before seed 0's outer scores exist | One step may not be enough on a laptop; seed 0 must never change after its outer scores exist | Drop the forest from seeds 1–4 | Accepted |
+
+## J. Pull request 3 review ([`docs/02c_manager_review_pr3.md`](02c_manager_review_pr3.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D56 | **Pull request 3 is accepted;** Phase 1 closes when it is merged with ADR 0003 frozen | The formulation, protocol, policy-value code and judging guard meet the plan; 80 tests pass on Python 3.10 and 3.13 | — | Accepted |
+| D57 | **The paired bootstrap resamples the two treatment groups (emailed, not emailed) separately** (ADR 0003 §8 reworded before the freeze); Phase 7's per-email analysis resamples the three arms | Matches D35 and the code; "each arm" would have read as three arms | Resample the three arms in the main analysis | Accepted |
+| D58 | **The freeze is recorded with `record_freeze` as the last commit of pull request 3,** after the owner approves ADR 0003 on the pull request; it writes `configs/protocol_freeze.yaml` | The guard needs a recorded SHA-256; recording it after approval ties the freeze to the approved text | A `make freeze` target (a command used once doesn't need one) | Accepted |
