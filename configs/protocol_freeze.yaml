@@ -1,0 +1,3 @@
+# The SHA-256 of docs/decisions/0003-evaluation-protocol.md when the owner approved it (D51).
+# `make judge` refuses to run if the ADR no longer matches. Change only with a new ADR.
+adr_0003_sha256: 68912db117a5504015a31f9612f7ef7704cbf4dfc7237e7e85ba7c0a8fd8634c
