@@ -1,0 +1,183 @@
+"""Safeguards that run before the judging run computes anything (ADR 0003 §10; D51, D54).
+
+There is no untouched test set (L5). These checks are the protection against choosing and judging on the same
+customers, against changing the protocol after the fact, and against rerunning until a result looks good:
+
+- check_no_leak: no row of outer fold k was used to fit, select or refit anything for fold k, and fold k's scores
+  came from fold k's model and cover exactly its customers.
+- check_freeze: ADR 0003 is byte-for-byte the version whose SHA-256 was recorded when the owner approved it.
+- check_not_already_judged: a committed reports/evaluation.md means the judge has run; a rerun needs a reason.
+- check_clean_tree: no uncommitted change can affect the run.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+ROLES = ("inner_fit", "selection", "mu_fit", "refit")
+FREEZE_KEY = "adr_0003_sha256"
+
+
+class LeakError(RuntimeError):
+    """A held-out customer touched the fitting or selection of its own fold's model."""
+
+
+class FreezeError(RuntimeError):
+    """The protocol isn't frozen, has changed since it was frozen, or the working tree isn't clean."""
+
+
+class RerunError(RuntimeError):
+    """The judge has already run, and no reason for a rerun was given."""
+
+
+# --- leak guard -------------------------------------------------------------------------------------------------
+
+
+def load_selection_logs(directory: str | Path, seed: int) -> list[dict]:
+    """The selection logs `seed{seed}_fold{k}.json` in `directory`, ordered by fold."""
+    paths = sorted(Path(directory).glob(f"seed{seed}_fold*.json"))
+    logs = [json.loads(p.read_text()) for p in paths]
+    return sorted(logs, key=lambda log: log["outer_fold"])
+
+
+def check_no_leak(folds, logs: Sequence[dict], seed: int | None = None, score_model=None) -> None:
+    """Refuse unless every outer fold's log is honest.
+
+    folds: the outer fold of each customer (row index -> fold).
+    logs: one dict per outer fold: {seed, outer_fold, model_id, indices: {role: [rows]}, scored: [rows]}.
+    score_model: optionally, the model_id that produced each customer's score.
+    """
+    folds = np.asarray(folds)
+    fold_ids = [int(k) for k in np.unique(folds)]
+    by_fold: dict[int, dict] = {}
+    for log in logs:
+        k = int(log["outer_fold"])
+        if seed is not None and int(log["seed"]) != seed:
+            raise LeakError(f"fold {k}: log is for seed {log['seed']}, the run is for seed {seed}")
+        if k in by_fold:
+            raise LeakError(f"fold {k}: more than one selection log")
+        by_fold[k] = log
+    missing = sorted(set(fold_ids) - set(by_fold))
+    if missing:
+        raise LeakError(f"selection logs missing for folds {missing}")
+    unknown = sorted(set(by_fold) - set(fold_ids))
+    if unknown:
+        raise LeakError(f"selection logs for folds that don't exist: {unknown}")
+
+    for k in fold_ids:
+        held = set(np.flatnonzero(folds == k).tolist())
+        log = by_fold[k]
+        for role in ROLES:
+            used = log["indices"].get(role)
+            if used is None:
+                raise LeakError(f"fold {k}: the log doesn't record the rows used for {role}")
+            overlap = held.intersection(int(i) for i in used)
+            if overlap:
+                raise LeakError(
+                    f"fold {k}: {len(overlap)} held-out rows were used for {role} (e.g. row {min(overlap)})"
+                )
+        scored = [int(i) for i in log["scored"]]
+        if len(scored) != len(set(scored)) or set(scored) != held:
+            raise LeakError(f"fold {k}: the scored rows are not exactly fold {k}'s held-out rows")
+
+    if score_model is not None:
+        score_model = np.asarray(score_model)
+        if score_model.shape != folds.shape:
+            raise LeakError("score_model must name one model per customer")
+        expected = np.array([by_fold[int(k)]["model_id"] for k in folds])
+        wrong = np.flatnonzero(score_model != expected)
+        if wrong.size:
+            i = int(wrong[0])
+            raise LeakError(
+                f"{wrong.size} scores came from another fold's model "
+                f"(row {i}: came from {score_model[i]}, expected {expected[i]})"
+            )
+
+
+# --- freeze -----------------------------------------------------------------------------------------------------
+
+
+def file_sha256(path: str | Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def record_freeze(adr: str | Path, freeze_file: str | Path) -> str:
+    """Write the ADR's SHA-256 to the freeze file. Run once, as the last commit of pull request 3."""
+    digest = file_sha256(adr)
+    Path(freeze_file).write_text(
+        "# The SHA-256 of docs/decisions/0003-evaluation-protocol.md when the owner approved it (D51).\n"
+        "# `make judge` refuses to run if the ADR no longer matches. Change only with a new ADR.\n"
+        f"{FREEZE_KEY}: {digest}\n"
+    )
+    return digest
+
+
+def check_freeze(adr: str | Path, freeze_file: str | Path) -> str:
+    """Return the frozen SHA-256, or refuse if the ADR is not frozen or has changed since."""
+    freeze_file = Path(freeze_file)
+    if not freeze_file.exists():
+        raise FreezeError(f"the protocol is not frozen: {freeze_file} doesn't exist")
+    recorded = (yaml.safe_load(freeze_file.read_text()) or {}).get(FREEZE_KEY)
+    if not recorded:
+        raise FreezeError(f"the protocol is not frozen: no {FREEZE_KEY} in {freeze_file}")
+    actual = file_sha256(adr)
+    if actual != recorded:
+        raise FreezeError(f"{adr} has changed since it was frozen ({actual[:12]} != {recorded[:12]})")
+    return recorded
+
+
+# --- run once and a clean tree ------------------------------------------------------------------------------------
+
+
+def _git(repo: str | Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+
+
+def check_clean_tree(repo: str | Path) -> None:
+    """Refuse if there are uncommitted changes or untracked files (ignored files, like data/, don't count)."""
+    status = _git(repo, "status", "--porcelain")
+    if status.returncode != 0:
+        raise FreezeError(f"not a git repository: {repo}")
+    if status.stdout.strip():
+        first = status.stdout.strip().splitlines()[0]
+        raise FreezeError(f"uncommitted changes in the working tree (e.g. {first!r}); commit or stash them first")
+
+
+def check_not_already_judged(repo: str | Path, report: str | Path, rerun_reason: str | None = None) -> str | None:
+    """Refuse a second judging run unless a reason is given (D54). Returns the reason, if any."""
+    tracked = _git(repo, "ls-files", "--error-unmatch", str(Path(report).resolve())).returncode == 0
+    if not tracked:
+        return None
+    if rerun_reason is None or not rerun_reason.strip():
+        raise RerunError(
+            f"{report} is already committed: the judge has run. A rerun needs --rerun-reason, "
+            "and the reason goes in the decision log"
+        )
+    return rerun_reason.strip()
+
+
+def preflight(
+    repo: str | Path,
+    adr: str | Path,
+    freeze_file: str | Path,
+    report: str | Path,
+    folds,
+    logs: Iterable[dict],
+    seed: int,
+    score_model=None,
+    rerun_reason: str | None = None,
+) -> dict:
+    """Every check, in order. Returns what the report's header records."""
+    check_clean_tree(repo)
+    frozen = check_freeze(adr, freeze_file)
+    reason = check_not_already_judged(repo, report, rerun_reason)
+    check_no_leak(folds, list(logs), seed=seed, score_model=score_model)
+    commit = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    return {"commit": commit, "adr_0003_sha256": frozen, "rerun_reason": reason}
