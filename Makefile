@@ -1,7 +1,7 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ data:  ## Download Hillstrom into data/raw and verify its SHA-256 (D15)
 
 preliminary: data  ## Phase 0 preliminary check -> reports/preliminary_check.md
 	$(PY) scripts/preliminary_check.py
+
+eda: data  ## Phase 2 data checks -> reports/data_checks.md (a few minutes)
+	$(PY) scripts/data_checks.py
 
 clean:  ## Remove caches and build outputs
 	rm -rf build dist .pytest_cache .ruff_cache .coverage htmlcov
