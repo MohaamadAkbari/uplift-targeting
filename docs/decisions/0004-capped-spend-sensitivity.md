@@ -1,6 +1,6 @@
 # 0004 — Capped-spend sensitivity for the judging run
 
-- **Status:** Proposed. The owner approves it on pull request 4
+- **Status:** Accepted (owner, 21 December 2026, on pull request 4)
 - **Date:** 2026-12-21
 - **Decisions:** D61, D67 ([Phase 2 brief](../03_manager_brief_phase2.md), H1)
 - **Relation to [ADR 0003](0003-evaluation-protocol.md):** adds one reported check. It changes nothing in ADR 0003,
