@@ -3,7 +3,7 @@
 *21 December 2026. Manager. Reviewed: `main` at `326bf49` and `feature/phase4-baselines` at `33fdaad`, on a clean clone
 (Python 3.13). Lint and 170 unit tests pass, `make data` verifies, all five fold hashes match, and ADR 0003's SHA-256 is
 the frozen one. I couldn't read GitHub's pull request or CI pages; the owner confirms them. I dry-ran every baseline.
-No uplift learner was fitted. Next decision: D84.*
+No uplift learner was fitted. Next decision: D86.*
 
 ## Verdict
 
@@ -105,6 +105,30 @@ change.
   each customer. Step 5 passes those IDs to `check_no_leak` as `score_model`.
 - **Added tests (D83):** the two parts of every inner split share no customer; and one fold's 6 × 3 log-losses, computed
   again in the test with LightGBM directly, match the logged ones.
+
+## Amendment after step 5 (22 December 2026)
+
+**Steps 4 and 5 are accepted (`ac8c405`), and step 6 can start.** 315 unit tests pass on Python 3.10 and 3.13, with 97%
+test coverage. The owner's Mac rebuilt the report byte-identical, so the ARM check has passed. I recomputed the 30% result
+with separate code for the policy, the pseudo-outcome and the bootstrap, and it agrees.
+
+| # | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| V1 | Medium | **The only "better" on profit depends on the bootstrap seed.** At 20%, response minus email everyone is +$0.046 [+0.001, +0.092] with seed 0. With seeds 1, 2 and 3 the lower bound is at or below zero | Never quote it as a finding (D84). Pull request 7 shows gate 1 with other seeds too (D85) |
+| V2 | Medium | **The README still says that emailing the likeliest buyers "is expected to lose".** We now have evidence, and it says "no evidence either way" | Reword in step 6 |
+| V3 | Note, for PR 7 | **The response model is a weak opponent.** It can't be told apart from random targeting, so beating it says little more than beating random. Gates 1b and 2 carry the business claim | Record as L10. The target doesn't change (D79) |
+
+**Step 6, made precise:**
+
+- **README:** Phase 4 to ✅ with a link to the report; the status line and badge ("Phases 0–4 done; Phase 5 (uplift models)
+  next"; a response model has now been fitted, an uplift model has not); `make baselines` under Getting started; and the
+  project structure, if it lists files that changed.
+- **README finding:** "**Emailing the likeliest buyers is not measurably better than emailing at random.** At a 30% budget
+  its estimated profit is −$0.031 per customer [−0.076, +0.010], against −$0.015 [−0.032, +0.001] for random targeting. The
+  difference is −$0.017 [−0.050, +0.015]." Change "is expected to lose" to say why it *can* lose, and link to this finding.
+- **L10:** the response model can't be told apart from random targeting at any budget, so a win over it alone would be a
+  weak claim; gates 1b and 2 are read with it.
+- **After the merge,** the Project's copies of the README, limitations and the baselines report are updated.
 
 ## Instructions: owner (10 minutes)
 
@@ -244,7 +268,7 @@ Add one `slow` test that checks the chosen rows and the three 30% profit values 
 1. `docs/limitations.md`: add L9. The features barely predict purchases or spend: the response model's log-loss is at
    most about 0.5% better than a constant, and worse in one fold. So AIPW gives no variance gain over IPW.
 2. `README.md`: Phase 4 to ✅, the status line and badge, one finding (worded by D80), and `make baselines`.
-3. Log any new decision from D84.
+3. Log any new decision from D86.
 4. Run `make check`, `python -m pytest -m slow` and `make baselines` twice. The second report must be byte-identical.
 5. Push. When CI is green on both Python versions, run `gh pr ready` and ask me for the review.
 
