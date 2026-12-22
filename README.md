@@ -217,6 +217,7 @@ git clone https://github.com/MohaamadAkbari/uplift-targeting.git
 cd uplift-targeting
 python -m venv .venv && source .venv/bin/activate
 
+brew install libomp   # macOS only: LightGBM needs it
 make install   # the package and dev tools (editable)
 make hooks     # pre-commit checks on every commit
 make check     # lint + unit tests, the same as CI
@@ -228,7 +229,7 @@ make eda           # rebuild reports/data_checks.md (a few minutes)
 make folds         # build the cross-fitting folds and check them against configs/folds.yaml
 ```
 
-The model libraries are an optional extra (`make install-uplift`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the
+The uplift libraries are an optional extra (`make install-uplift`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the
 workflow.
 
 ## Citation

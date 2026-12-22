@@ -9,7 +9,7 @@ help:  ## List targets
 install:  ## Install the package and dev tools (editable)
 	$(PY) -m pip install -e ".[dev]"
 
-install-uplift:  ## Also install the uplift model libraries (scikit-uplift, LightGBM)
+install-uplift:  ## Also install the uplift libraries (scikit-uplift)
 	$(PY) -m pip install -e ".[dev,uplift]"
 
 hooks:  ## Install the git pre-commit hooks

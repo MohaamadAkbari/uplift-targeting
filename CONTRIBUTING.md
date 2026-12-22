@@ -4,12 +4,13 @@
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
+brew install libomp   # macOS only: LightGBM needs it
 make install   # the package and dev tools, editable
 make hooks     # pre-commit: ruff, formatting, whitespace, large-file and secret checks on every commit
 make check     # lint + tests, the same as CI
 ```
 
-Add `make install-uplift` when a phase needs the model libraries.
+Add `make install-uplift` when a phase needs the uplift libraries (from Phase 5).
 
 ## Workflow
 
