@@ -22,6 +22,7 @@ dependencies = [
     "pyarrow>=15",
     "scipy>=1.11",
     "scikit-learn>=1.5",
+    "lightgbm>=4.5",  # every model from Phase 4 on; on macOS it also needs `brew install libomp` (D74)
     "matplotlib>=3.8",
     "pyyaml>=6",
     "certifi>=2024.2.2",  # trusted roots for `make data` on a fresh macOS Python (D27)
@@ -37,9 +38,8 @@ dev = [
     "nbconvert>=7",
     "ipykernel",
 ]
-uplift = [            # Phases 4-6: meta-learners and model libraries
+uplift = [            # Phases 5-6: uplift libraries
     "scikit-uplift>=0.5",
-    "lightgbm>=4.5",
 ]
 
 [project.urls]
