@@ -165,3 +165,18 @@ owner confirmed D52 on 20 December 2026.
 | --- | --- | --- | --- | --- |
 | D72 | **Pull request 4 is accepted; Phases 2 and 3 close when it is merged** | All five merge conditions of review 03a are met; the fixes were checked on a fresh clone on Python 3.10 and 3.13 | Another full review (D33 asks for one review per pull request) | Accepted |
 | D73 | **The data checks report shows the shuffle test's p-value as "> 0.10" above 0.10, and exactly below it** | Its exact value moves between scikit-learn versions (0.368 on 1.10, 0.348 on 1.5), which would make the report differ by machine; below 0.10, where the verdict could turn, it is exact | Pin scikit-learn; show the value and accept the difference | Accepted |
+
+## N. Phase 4 brief ([`docs/04_manager_brief_phase4.md`](04_manager_brief_phase4.md))
+
+D76 and D77 were set before the manager's dry run of the baselines; the others after it. No uplift learner had been
+fitted.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D74 | **LightGBM is a main dependency; every fit uses `n_jobs=1` and `force_row_wise=True`** | CI installs only the `dev` extra, so unit tests couldn't fit a model. The run settings keep results repeatable and leave ADR 0003's model settings alone | Install the `uplift` extra in CI | Accepted |
+| D75 | **Every role in a selection log must equal its allowed rows exactly** (extends D70). Uplift logs: all training rows for all four roles. Response logs: the emailed training rows, except `mu_fit`, which is all training rows (the outer outcome models). Response logs are saved in `outputs/selection/response/` | An exact check on `refit` alone lets a nearly empty log pass. The response model uses no μ̂ for selection, so D70 as written would refuse an honest log. A shared folder would make the judge load both kinds | Exact check on `refit` only; allow an empty `mu_fit` | Accepted |
+| D76 | **The one-standard-error rule uses the sample standard deviation (`ddof=1`);** for log-loss a candidate qualifies if its mean loss minus the best one's is at most sd/√3. Log-loss is averaged over each inner fold's emailed validation customers | ADR 0003 §3 leaves both open, and a wrong sign would pick the worst row | `ddof=0` (a smaller standard error from three folds) | Accepted |
+| D77 | **The expected-spend sensitivity reuses the response model's grid row in each fold;** "email everyone" per email quotes the preliminary check | A sensitivity doesn't need its own selection loop; the per-email estimators belong to pull request 8 | Select it by squared error; build per-email AIPW now | Accepted |
+| D78 | **AIPW stays the primary estimator** although it doesn't lower the variance here (standard deviation of Γ on profit: $7.27, against $7.26 for IPW) | The protocol is frozen and both estimators are unbiased; switching after seeing results is what the freeze prevents | Make IPW primary; tune the outcome models | Accepted |
+| D79 | **The baseline results change nothing in the target, budgets, grids or protocol.** At 30%, the response policy is worth −$0.031 per customer [−0.076, +0.010]; gate 1 needs a difference of about $0.04 to pass if the two rankings are unrelated | The baselines were seen before the uplift learners, as ADR 0003 §10 allows, on the condition that they steer nothing (D49) | Judge at 20%, where the response model looks best | Accepted |
+| D80 | **Reports say "loses", "beats" or "worse" only when the 95% interval excludes zero;** otherwise "no evidence of a difference", with the interval | Same reason as D21 | Describe point estimates | Accepted |
