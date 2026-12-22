@@ -214,4 +214,5 @@ All set before any uplift learner was fitted on real outcomes. The manager's tri
 
 | ID | Decision | Rationale | Alternatives considered | Status |
 | --- | --- | --- | --- | --- |
+| D98 | **The full grid is kept: all 42 candidates, for all five seeds.** Neither of D55's steps is used | On shuffled outcomes, seed 0's fold 0 took 79 seconds on the owner's Mac (3 processes, 14 cores, Python 3.14.6). At that rate the five seeds take about 33 minutes, against ADR 0003's limit of about 2 hours. Settled before any real uplift score exists | Cut the forest's grid anyway, to save time | Accepted |
 | D99 | **An interrupted official run may be restarted,** on the same commit with the same settings. No code or setting changes after seed 0's scores exist | The scores depend only on the data, the code and the seed (D91), so a restart gives the same result and isn't a second try. "Run it once" was meant to stop changes, not restarts | Never restart, which would let a sleeping laptop end the project | Accepted |
