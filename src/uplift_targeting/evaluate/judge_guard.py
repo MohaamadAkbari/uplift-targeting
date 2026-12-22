@@ -1,12 +1,12 @@
-"""Safeguards that run before the judging run computes anything (ADR 0003 §10; D51, D54, D64).
+"""Safeguards that run before the judging run computes anything (ADR 0003 §10; D51, D54, D64, D75).
 
 There is no untouched test set (L5). These checks are the protection against choosing and judging on the same
 customers, against changing the protocol after the fact, and against rerunning until a result looks good:
 
 - check_folds (data/folds.py): the folds are the ones the seed gives, and match the recorded SHA-256 (D64). The leak
   guard trusts the folds it is given, so this runs first.
-- check_no_leak: no row of outer fold k was used to fit, select or refit anything for fold k, and fold k's scores
-  came from fold k's model and cover exactly its customers.
+- check_no_leak: no row of outer fold k was used to fit, select or refit anything for fold k, every row that should
+  have been used is logged (D75), and fold k's scores came from fold k's model and cover exactly its customers.
 - check_freeze: ADR 0003 is byte-for-byte the version whose SHA-256 was recorded when the owner approved it.
 - check_not_already_judged: a committed reports/evaluation.md means the judge has run; a rerun needs a reason.
 - check_clean_tree: no uncommitted change can affect the run.
@@ -27,11 +27,12 @@ import yaml
 from uplift_targeting.data.folds import check_folds
 
 ROLES = ("inner_fit", "selection", "mu_fit", "refit")
+ALL_ROWS_ROLE = "mu_fit"  # the outcome models behind Gamma use both groups, whoever the scored model learns from (D75)
 FREEZE_KEY = "adr_0003_sha256"
 
 
 class LeakError(RuntimeError):
-    """A held-out customer touched the fitting or selection of its own fold's model."""
+    """A held-out customer touched its own fold's model, or a log is too incomplete to show that none did."""
 
 
 class FreezeError(RuntimeError):
@@ -52,14 +53,29 @@ def load_selection_logs(directory: str | Path, seed: int) -> list[dict]:
     return sorted(logs, key=lambda log: log["outer_fold"])
 
 
-def check_no_leak(folds, logs: Sequence[dict], seed: int | None = None, score_model=None) -> None:
-    """Refuse unless every outer fold's log is honest.
+def _as_eligible(eligible, n: int) -> np.ndarray:
+    if eligible is None:
+        return np.ones(n, dtype=bool)
+    eligible = np.asarray(eligible)
+    if eligible.dtype != bool or eligible.shape != (n,):
+        raise LeakError("eligible must be one boolean per customer")
+    return eligible
+
+
+def check_no_leak(folds, logs: Sequence[dict], seed: int | None = None, score_model=None, eligible=None) -> None:
+    """Refuse unless every outer fold's log is honest and complete.
+
+    Each role must list exactly the rows it is allowed, each once: a log that leaves rows out can hide a leak (D75).
+    With inner folds, `inner_fit` and `selection` list the rows used across all of them, which is every allowed row.
 
     folds: the outer fold of each customer (row index -> fold).
     logs: one dict per outer fold: {seed, outer_fold, model_id, indices: {role: [rows]}, scored: [rows]}.
     score_model: optionally, the model_id that produced each customer's score.
+    eligible: optionally, a boolean per customer: who the scored model may learn from. None means everyone (the uplift
+        learners); the response model passes the emailed customers. `mu_fit` always needs every training row.
     """
     folds = np.asarray(folds)
+    eligible = _as_eligible(eligible, folds.size)
     fold_ids = [int(k) for k in np.unique(folds)]
     by_fold: dict[int, dict] = {}
     for log in logs:
@@ -78,16 +94,29 @@ def check_no_leak(folds, logs: Sequence[dict], seed: int | None = None, score_mo
 
     for k in fold_ids:
         held = set(np.flatnonzero(folds == k).tolist())
+        train = folds != k
         log = by_fold[k]
         for role in ROLES:
             used = log["indices"].get(role)
             if used is None:
                 raise LeakError(f"fold {k}: the log doesn't record the rows used for {role}")
-            overlap = held.intersection(int(i) for i in used)
+            rows = [int(i) for i in used]
+            unique = set(rows)
+            overlap = held & unique
             if overlap:
                 raise LeakError(
                     f"fold {k}: {len(overlap)} held-out rows were used for {role} (e.g. row {min(overlap)})"
                 )
+            allowed = set(np.flatnonzero(train if role == ALL_ROWS_ROLE else train & eligible).tolist())
+            if not allowed:
+                raise LeakError(f"fold {k}: no rows are allowed for {role}, so there is nothing to check")
+            if unique != allowed:
+                raise LeakError(
+                    f"fold {k}: the rows logged for {role} are not exactly the allowed training rows "
+                    f"({len(allowed - unique)} missing, {len(unique - allowed)} extra)"
+                )
+            if len(rows) != len(unique):
+                raise LeakError(f"fold {k}: the log for {role} lists {len(rows) - len(unique)} rows more than once")
         scored = [int(i) for i in log["scored"]]
         if len(scored) != len(set(scored)) or set(scored) != held:
             raise LeakError(f"fold {k}: the scored rows are not exactly fold {k}'s held-out rows")
