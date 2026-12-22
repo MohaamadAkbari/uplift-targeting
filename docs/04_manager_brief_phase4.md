@@ -3,7 +3,7 @@
 *21 December 2026. Manager. Reviewed: `main` at `326bf49` and `feature/phase4-baselines` at `33fdaad`, on a clean clone
 (Python 3.13). Lint and 170 unit tests pass, `make data` verifies, all five fold hashes match, and ADR 0003's SHA-256 is
 the frozen one. I couldn't read GitHub's pull request or CI pages; the owner confirms them. I dry-ran every baseline.
-No uplift learner was fitted. Next decision after this brief: D81.*
+No uplift learner was fitted. Next decision: D82.*
 
 ## Verdict
 
@@ -64,6 +64,21 @@ The target, the grids, the budgets and ADR 0003 don't change.
 | D78 | **AIPW stays the primary estimator** although it doesn't lower the variance here (P6) | Accepted |
 | D79 | **The dry-run results change nothing** in the target, the budgets, the grids or the protocol | Accepted |
 | D80 | **Wording rule for the report:** "loses", "beats" or "worse" only when the 95% interval excludes zero. Otherwise write "no evidence of a difference" and give the interval | Accepted |
+
+## Amendment after step 1 (21 December 2026)
+
+**Step 1 is accepted (`875d3e8`), and step 2 can start.** On a fresh clone, lint and 191 unit tests pass on Python 3.10
+and 3.13, and ADR 0003 is unchanged. Attacking the guard with cases its tests don't cover found three gaps. No real log
+exists yet, so none has done harm.
+
+| # | Severity | Finding |
+| --- | --- | --- |
+| Q1 | Medium | **A role the guard doesn't know is ignored.** Held-out rows logged under `spend_fit` passed. Step 4 adds a model that could easily be logged that way: the expected-spend regressor |
+| Q2 | Low | **A row number of 0.9 is read as row 0,** and passes |
+| Q3 | Low | **Two folds can share a model ID.** The check that each score came from its own fold's model can't see a swap between them |
+
+**Fix all three in one small commit before step 2 (D81, 15 minutes),** each with a test that fails first. Log the
+expected-spend regressor's rows under `refit`, combined with the response model's, each row once.
 
 ## Instructions: owner (10 minutes)
 
@@ -203,7 +218,7 @@ Add one `slow` test that checks the chosen rows and the three 30% profit values 
 1. `docs/limitations.md`: add L9. The features barely predict purchases or spend: the response model's log-loss is at
    most about 0.5% better than a constant, and worse in one fold. So AIPW gives no variance gain over IPW.
 2. `README.md`: Phase 4 to ✅, the status line and badge, one finding (worded by D80), and `make baselines`.
-3. Log any new decision from D81.
+3. Log any new decision from D82.
 4. Run `make check`, `python -m pytest -m slow` and `make baselines` twice. The second report must be byte-identical.
 5. Push. When CI is green on both Python versions, run `gh pr ready` and ask me for the review.
 
