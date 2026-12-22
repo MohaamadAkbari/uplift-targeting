@@ -1,7 +1,7 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -42,6 +42,9 @@ eda: data  ## Phase 2 data checks -> reports/data_checks.md (a few minutes)
 
 folds: data  ## Outer folds for seeds 0-4 -> outputs/, checked against configs/folds.yaml (D64)
 	$(PY) -m uplift_targeting.data.folds
+
+baselines: data  ## Phase 4 baselines -> reports/baselines.md (about 2 minutes)
+	$(PY) scripts/baselines.py
 
 clean:  ## Remove caches and build outputs
 	rm -rf build dist .pytest_cache .ruff_cache .coverage htmlcov
