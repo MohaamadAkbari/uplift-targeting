@@ -3,6 +3,7 @@
 Written before the code. The leak guard checks what a run says it did; these tests check what it did.
 """
 
+import dataclasses
 import json
 
 import numpy as np
@@ -245,6 +246,21 @@ def test_a_scores_file_from_other_folds_is_refused(df, folds, run, tmp_path):
     path = save_scores(run, folds, tmp_path / "seed0.parquet")
     with pytest.raises(ValueError, match="folds"):
         load_scores(path, outer_folds(df, 1))
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_a_missing_score_is_never_saved(folds, run, tmp_path, bad):
+    tau = run.tau.copy()
+    tau[5] = bad
+    with pytest.raises(ValueError, match="1 customer"):
+        save_scores(dataclasses.replace(run, tau=tau), folds, tmp_path / "seed0.parquet")
+    assert not (tmp_path / "seed0.parquet").exists()
+
+
+def test_a_candidate_listed_twice_is_refused(df, folds):
+    """The log has one entry per name, so the second would silently replace the first."""
+    with pytest.raises(ValueError, match="twice"):
+        fit_fold(df, folds, 0, SEED, ECON, candidates=[("S", "G1"), ("T", "G1"), ("S", "G1")])
 
 
 def test_no_candidates_or_no_processes_is_refused(df, folds):

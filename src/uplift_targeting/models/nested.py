@@ -169,6 +169,8 @@ def _fit_folds(df, folds, ks: Sequence[int], seed: int, econ: Economics, candida
     candidates = [tuple(candidate) for candidate in candidates]
     if not candidates:
         raise ValueError("there must be at least one candidate")
+    if len(set(candidates)) != len(candidates):
+        raise ValueError("a candidate is listed twice")
     if jobs < 1:
         raise ValueError("jobs must be at least 1")
     names = [candidate_name(candidate) for candidate in candidates]
@@ -257,6 +259,9 @@ def save_logs(logs: Sequence[dict], directory: str | Path = LOG_DIRECTORY) -> li
 
 def save_scores(run: CrossFit, folds: np.ndarray, path: str | Path) -> Path:
     """Write the row number, fold, model and score of every customer, and nothing else: never an outcome."""
+    missing = int((~np.isfinite(run.tau)).sum())
+    if missing:
+        raise ValueError(f"{missing} customer(s) have no finite score, so nothing was saved")
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     values = (np.arange(run.tau.size), np.asarray(folds), run.model_id, run.tau)

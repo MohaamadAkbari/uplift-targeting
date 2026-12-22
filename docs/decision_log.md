@@ -209,3 +209,9 @@ All set before any uplift learner was fitted on real outcomes. The manager's tri
 | D95 | **Inner scores are never reported as performance.** `reports/experiments.md` may describe the outer scores alone, never beside an outcome | The winner of 42 candidates looks better than it is, and ADR 0003 §10 forbids the rest until `make judge` | Report the winner's inner Qini as a preview | Accepted |
 | D96 | **The Criteo test (D37) comes last and is cut first.** It uses the two learners chosen most often over the 25 folds; ties, or a missing second learner, go to the one that most often had the best mean | One learner may win every fold, so "the two best" needs a rule. The verdict doesn't depend on Criteo | Choose after seeing the selections; drop Criteo now | Accepted |
 | D97 | **The manager's simulation changes nothing** in the learners, grids, budgets or target. The completion plan's profit-weighted class transformation and MLflow are dropped | The protocol is frozen. The first isn't in ADR 0003's candidates, and the selection logs already hold every inner score | Add the variant with a new ADR | Accepted |
+
+### After step 3 (rules for the official run)
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D99 | **An interrupted official run may be restarted,** on the same commit with the same settings. No code or setting changes after seed 0's scores exist | The scores depend only on the data, the code and the seed (D91), so a restart gives the same result and isn't a second try. "Run it once" was meant to stop changes, not restarts | Never restart, which would let a sleeping laptop end the project | Accepted |
