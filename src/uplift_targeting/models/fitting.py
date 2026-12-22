@@ -40,8 +40,11 @@ def check_rows(rows, n: int) -> np.ndarray:
     return np.sort(rows)
 
 
-def fit(model: LGBMRegressor | LGBMClassifier, X: pd.DataFrame, y, rows) -> Fitted:
-    """Fit `model` on the customers in `rows`: file row numbers, so positions in X and y, not index labels."""
+def fit(model: LGBMRegressor | LGBMClassifier, X: pd.DataFrame, y, rows, sample_weight=None) -> Fitted:
+    """Fit `model` on the customers in `rows`: file row numbers, so positions in X and y, not index labels.
+
+    sample_weight: optionally, one positive weight per customer in X, in file order like y.
+    """
     y = np.asarray(y)
     if y.shape != (len(X),):
         raise ValueError("y must have one value per customer in X")
@@ -51,4 +54,9 @@ def fit(model: LGBMRegressor | LGBMClassifier, X: pd.DataFrame, y, rows) -> Fitt
         raise ValueError("every outcome in rows must be a finite number")
     if isinstance(model, LGBMClassifier) and np.unique(target).tolist() != [0, 1]:
         raise ValueError("a classifier's outcomes must be 0 or 1, with both among the customers in rows")
-    return Fitted(model.fit(X.iloc[rows], target), rows, tuple(X.columns))
+    if sample_weight is not None:
+        weight = np.asarray(sample_weight, dtype=float)
+        if weight.shape != (len(X),) or not (np.isfinite(weight) & (weight > 0)).all():
+            raise ValueError("sample_weight must be one finite number above zero per customer in X")
+        sample_weight = weight[rows]
+    return Fitted(model.fit(X.iloc[rows], target, sample_weight=sample_weight), rows, tuple(X.columns))
