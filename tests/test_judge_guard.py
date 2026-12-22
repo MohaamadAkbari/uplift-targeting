@@ -1,4 +1,4 @@
-"""The judging run's safeguards (ADR 0003 §10; D51, D54, D64, D75): no leak, complete logs, the right folds, the
+"""The judging run's safeguards (ADR 0003 §10; D51, D54, D64, D75, D81): no leak, complete logs, the right folds, the
 protocol frozen, run once, a clean tree.
 
 Written before the guard itself, so it states what the guard must refuse.
@@ -129,6 +129,41 @@ def test_a_held_out_row_is_named_as_a_leak_even_when_rows_are_also_missing():
     logs = honest_logs()
     logs[2]["indices"]["refit"] = [int(np.flatnonzero(FOLDS == 2)[0])]
     with pytest.raises(LeakError, match="held-out rows were used for refit"):
+        check_no_leak(FOLDS, logs)
+
+
+def test_a_role_the_guard_does_not_know_is_refused():
+    """Its rows would go unchecked: a held-out customer logged under a fifth role used to pass (D81)."""
+    logs = honest_logs()
+    logs[2]["indices"]["spend_fit"] = [int(np.flatnonzero(FOLDS == 2)[0])]
+    with pytest.raises(LeakError, match="fold 2.*spend_fit"):
+        check_no_leak(FOLDS, logs)
+
+
+@pytest.mark.parametrize("bad", [0.9, 0.0, "0", True, None])
+@pytest.mark.parametrize("field", ["refit", "scored"])
+def test_a_row_number_must_be_a_whole_number(field, bad):
+    """Each used to be read as a row, or to crash (D81). 0.0 == 0, but a float means the rows went wrong somewhere."""
+    logs = honest_logs()
+    rows = logs[1]["indices"]["refit"] if field == "refit" else logs[1]["scored"]
+    rows[0] = bad  # fold 1 trains on row 0 and scores row 1
+    with pytest.raises(LeakError, match=f"fold 1.*{field}.*whole number"):
+        check_no_leak(FOLDS, logs)
+
+
+def test_numpy_row_numbers_are_accepted():
+    logs = honest_logs()
+    for log in logs:
+        log["indices"] = {role: np.array(rows) for role, rows in log["indices"].items()}
+        log["scored"] = np.array(log["scored"], dtype=np.int32)
+    check_no_leak(FOLDS, logs)
+
+
+def test_two_folds_can_not_share_a_model_id():
+    """With one ID for two folds, scores swapped between them would look right (D81)."""
+    logs = honest_logs()
+    logs[3]["model_id"] = logs[1]["model_id"]
+    with pytest.raises(LeakError, match="fold 3.*seed0-fold1.*fold 1"):
         check_no_leak(FOLDS, logs)
 
 
