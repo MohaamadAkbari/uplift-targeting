@@ -37,7 +37,7 @@ def test_the_models_are_row_g3_of_the_right_type(data, kind):
     y = money if kind == "profit" else bought
     fitted = fit_outcome_models(X, y, treated, rows, kind, seed=2).predict(X)
     for group, mu in enumerate(fitted):
-        used = rows[treated[rows] == group]
+        used = np.sort(rows[treated[rows] == group])
         if kind == "profit":
             expected = regressor("G3", 2).fit(X.iloc[used], y[used]).predict(X)
         else:
@@ -70,6 +70,31 @@ def test_the_rows_it_reports_are_the_rows_it_was_given(data):
     X, money, _, treated, rows = data
     models = fit_outcome_models(X, money, treated, rows, "profit", seed=0)
     assert models.rows.tolist() == sorted(rows.tolist())
+
+
+def test_the_order_of_the_rows_changes_nothing(data):
+    """LightGBM samples rows by position, and the log is sorted, so it would hide a different order (D82)."""
+    X, money, _, treated, rows = data
+    before = fit_outcome_models(X, money, treated, rows, "profit", seed=0).predict(X)
+    after = fit_outcome_models(X, money, treated, rows[::-1], "profit", seed=0).predict(X)
+    assert [mu.tobytes() for mu in before] == [mu.tobytes() for mu in after]
+
+
+@pytest.mark.parametrize("columns", [["c", "b", "a"], ["a", "b"], ["a", "b", "z"]])
+def test_other_columns_than_it_was_fitted_on_are_refused(data, columns):
+    X, money, _, treated, rows = data
+    models = fit_outcome_models(X, money, treated, rows, "profit", seed=0)
+    with pytest.raises(ValueError, match="columns"):
+        models.predict(X.rename(columns={"c": "z"} if "z" in columns else {})[columns])
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_a_missing_or_infinite_outcome_is_refused(data, bad):
+    X, money, _, treated, rows = data
+    broken = money.copy()
+    broken[rows[7]] = bad
+    with pytest.raises(ValueError, match="finite"):
+        fit_outcome_models(X, broken, treated, rows, "profit", seed=0)
 
 
 def test_rows_are_positions_not_index_labels(data):
