@@ -3,7 +3,7 @@
 *21 December 2026. Manager. Reviewed: `main` at `326bf49` and `feature/phase4-baselines` at `33fdaad`, on a clean clone
 (Python 3.13). Lint and 170 unit tests pass, `make data` verifies, all five fold hashes match, and ADR 0003's SHA-256 is
 the frozen one. I couldn't read GitHub's pull request or CI pages; the owner confirms them. I dry-ran every baseline.
-No uplift learner was fitted. Next decision: D82.*
+No uplift learner was fitted. Next decision: D84.*
 
 ## Verdict
 
@@ -79,6 +79,32 @@ exists yet, so none has done harm.
 
 **Fix all three in one small commit before step 2 (D81, 15 minutes),** each with a test that fails first. Log the
 expected-spend regressor's rows under `refit`, combined with the response model's, each row once.
+
+## Amendment after step 3 (22 December 2026)
+
+**Steps 1–3 are accepted (`3507bfc`), and step 4 can start after one small fix.** On a fresh clone, lint, 253 unit tests
+and the 7 slow tests pass; the unit tests pass on Python 3.10 and 3.13. The real data gives the numbers in step 5's table.
+
+| # | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| T1 | Medium | **The order of the rows changes the outcome models,** because LightGBM samples rows by position. The same customers in another order moved a prediction by up to 0.07 standard deviations of the outcome on synthetic data. The log is sorted, so it can't show this. Our folds are already sorted, so today's numbers are right | Sort the rows before fitting (D82) |
+| T2 | Low | **Columns in another order give wrong predictions without an error,** and a missing or infinite profit is accepted | Refuse both (D82) |
+| T3 | **Medium, my brief's gap** | **Nothing checks for a leak between the inner folds.** The guard looks only at the outer held-out fold. A grid row scored on its own training customers would pass it, and the most flexible row would win | Two tests in step 4 (D83) |
+| T4 | Note, for PR 6 | **The selection rule strongly prefers simple models.** In a simulation with two equally good candidates and 3 folds, it chose the simpler one 78% of the time. If the complex one was better by one standard deviation of the fold noise, it still chose the simpler one 39% of the time | Intended (D45) and frozen. Nothing changes. The logs store the best row beside the chosen one, so pull request 7 can report how often they differ |
+
+**Fix T1 and T2 in one commit before step 4 (15 minutes),** with tests that fail first. The real-data numbers must not
+change.
+
+**Step 4, made precise:**
+
+- `inner_fit` and `selection` list each customer once, combined across the three inner folds.
+- `refit` combines the rows of the response model and the expected-spend regressor. `mu_fit` comes from
+  `OutcomeModels.rows`; the three outcomes must give the same rows, or the run stops.
+- The model ID names the model, seed, fold and grid row, for example `response-seed0-fold2-G1`.
+- The function returns the response scores, the expected-spend scores, μ̂₀ and μ̂₁ for each outcome, and the model ID for
+  each customer. Step 5 passes those IDs to `check_no_leak` as `score_model`.
+- **Added tests (D83):** the two parts of every inner split share no customer; and one fold's 6 × 3 log-losses, computed
+  again in the test with LightGBM directly, match the logged ones.
 
 ## Instructions: owner (10 minutes)
 
@@ -218,7 +244,7 @@ Add one `slow` test that checks the chosen rows and the three 30% profit values 
 1. `docs/limitations.md`: add L9. The features barely predict purchases or spend: the response model's log-loss is at
    most about 0.5% better than a constant, and worse in one fold. So AIPW gives no variance gain over IPW.
 2. `README.md`: Phase 4 to ✅, the status line and badge, one finding (worded by D80), and `make baselines`.
-3. Log any new decision from D82.
+3. Log any new decision from D84.
 4. Run `make check`, `python -m pytest -m slow` and `make baselines` twice. The second report must be byte-identical.
 5. Push. When CI is green on both Python versions, run `gh pr ready` and ask me for the review.
 
