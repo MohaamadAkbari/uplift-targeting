@@ -38,8 +38,8 @@ dev = [
     "nbconvert>=7",
     "ipykernel",
 ]
-uplift = [            # Phases 5-6: uplift libraries
-    "scikit-uplift>=0.5",
+uplift = [
+    "econml==0.17.1",  # the causal forest; pinned, because its default settings are part of the result (D89, D90)
 ]
 
 [project.urls]

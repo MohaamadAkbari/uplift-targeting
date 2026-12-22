@@ -116,9 +116,8 @@ flowchart LR
 
 | Area | Tools |
 | --- | --- |
-| Data and modelling | Python · pandas · scikit-learn · LightGBM · scikit-uplift · EconML |
+| Data and modelling | Python · pandas · scikit-learn · LightGBM · EconML |
 | Optimisation | OR-Tools / PuLP |
-| Experiment tracking | MLflow |
 | Serving and orchestration | FastAPI · Prefect · Docker |
 | Quality | pytest · ruff · GitHub Actions |
 
@@ -223,7 +222,7 @@ cd uplift-targeting
 python -m venv .venv && source .venv/bin/activate
 
 brew install libomp   # macOS only: LightGBM needs it
-make install   # the package and dev tools (editable)
+make install-uplift   # the package, dev tools and EconML (editable)
 make hooks     # pre-commit checks on every commit
 make check     # lint + unit tests, the same as CI
 make help      # every target
@@ -235,8 +234,8 @@ make folds         # build the cross-fitting folds and check them against config
 make baselines     # rebuild reports/baselines.md (about 2 minutes)
 ```
 
-The uplift libraries are an optional extra (`make install-uplift`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the
-workflow.
+EconML is needed only for the uplift models and their tests; `make install` leaves it out. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
 
 ## Citation
 
