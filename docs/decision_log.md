@@ -223,3 +223,10 @@ All set before any uplift learner was fitted on real outcomes. The manager's tri
 | --- | --- | --- | --- | --- |
 | D100 | **The official scoring run is accepted** (commit `74e84b4`, hashes in `configs/scores.yaml`). Nothing about seed 0 changes from here. Seed 0 chose the S-learner in 3 folds, the transformed outcome in 1 and class transformation in 1, and would email 28.8% of customers at the 30% budget | All five seeds passed the leak guard, seed 0 was rebuilt with an identical hash, and all 25 choices were recomputed from the logs. At 28.8%, D52's "PASS by abstention" can't occur | — | Accepted |
 | D101 | **The Criteo scale test is cut** (ends D37 and the Criteo part of D10) | It would take over 2 more hours when about 5.5 of Phase 5's 7 hours were used, and it can't affect the verdict (D96) | Run it now; run it after v1.0, which stays possible | Accepted (owner, 22 Dec 2026) |
+
+## Q. Pull request 6 final review ([`docs/05a_manager_review_pr6.md`](05a_manager_review_pr6.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D102 | **Pull request 6 is accepted; Phase 5 closes when it is merged.** Carried to pull request 7: D71, D85, D87, D94 and D103 | Every condition in the Phase 5 brief is met; the owner confirms CI | — | Accepted |
+| D103 | **The judge fits the 0% discount scores itself,** for seed 0 only: each fold's chosen candidate, refitted on profit without the discount, with its own logs, checked by the leak guard before any value is computed. No reselection (D43) | Gate 4 needs these scores, and the official run made scores at the 10% discount only, so the hashes in `configs/scores.yaml` don't cover them. Set before any uplift score has been valued | A second official run for the 0% discount; drop the sensitivity (ADR 0003 requires it) | Accepted |
