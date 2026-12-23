@@ -32,6 +32,17 @@ def make_campaign(n: int, seed: int = 0) -> pd.DataFrame:
     )
 
 
+def make_buying_campaign(n: int, seed: int = 0) -> pd.DataFrame:
+    """The same, with many more buyers: new customers buy far more often when emailed. For tests that fit models."""
+    frame = make_campaign(n, seed)
+    rng = np.random.default_rng(seed + 1)
+    buys = rng.random(n) < np.where((frame["newbie"] == 1) & frame["emailed"], 0.4, 0.05)
+    frame["conversion"] = buys.astype(int)
+    frame["visit"] = np.maximum(frame["visit"], frame["conversion"])
+    frame["spend"] = np.where(buys, (29.99 + rng.exponential(90, n)).round(2), 0.0)
+    return frame
+
+
 @pytest.fixture
 def campaign() -> pd.DataFrame:
     return make_campaign(3_000)

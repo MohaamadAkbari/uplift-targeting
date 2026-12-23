@@ -230,3 +230,39 @@ All set before any uplift learner was fitted on real outcomes. The manager's tri
 | --- | --- | --- | --- | --- |
 | D102 | **Pull request 6 is accepted; Phase 5 closes when it is merged.** Carried to pull request 7: D71, D85, D87, D94 and D103 | Every condition in the Phase 5 brief is met; the owner confirms CI | — | Accepted |
 | D103 | **The judge fits the 0% discount scores itself,** for seed 0 only: each fold's chosen candidate, refitted on profit without the discount, with its own logs, checked by the leak guard before any value is computed. No reselection (D43) | Gate 4 needs these scores, and the official run made scores at the 10% discount only, so the hashes in `configs/scores.yaml` don't cover them. Set before any uplift score has been valued | A second official run for the 0% discount; drop the sensitivity (ADR 0003 requires it) | Accepted |
+
+## R. Phase 6 brief ([`docs/06_manager_brief_phase6.md`](06_manager_brief_phase6.md))
+
+All set before any real uplift score met an outcome. The manager's trial run used shuffled outcomes and invented scores.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D104 | **Phase 5 is closed** with #6 merged at `2aa9e1a`. Pull request 7 uses `feature/phase6-evaluation` | Every condition of review 05a is met; the owner confirms CI | — | Accepted |
+| D105 | **The judge's code is reviewed before it runs:** `make judge` needs the manager's written go (one check more than D33 allows) | The run can't be repeated, so a bug found afterwards would cost the verdict its credibility | One review after the run | Accepted |
+| D106 | **A rehearsal comes first:** the same code on shuffled outcomes (permutation seed 12345) and invented scores. It must match the brief's table within 0.0005 (0.005 points for conversions), and it can't read the official scores | It tests the whole judge without showing anything about the real result | Unit tests only; a rehearsal with the real scores on shuffled outcomes | Accepted |
+| D107 | **The judge proves its set-up before it values any uplift score:** it rebuilds `reports/baselines.md` byte for byte, and refuses library versions other than those in `configs/scores.yaml` | A wrong set-up shows up on numbers already known, before the verdict is touched. The 0% scores are fitted during the run, so no hash covers them | Trust the unit tests | Accepted |
+| D108 | **The judge saves its numbers once, in `reports/evaluation.json`, and prints none;** the report and charts are built from that file. A crash before the file exists may be restarted on the same commit (as D99). Both files are committed together (extends D54) | The committed report is the only marker, so deleting an uncommitted one would allow a silent second run. Fixing a sentence shouldn't need a second judging run | One script that computes and writes the report | Accepted |
+| D109 | **0% discount logs take their selection rows from the fold's official log,** and the other rows from the new fits (completes D103). **Gate 4 changes one setting at a time:** the 0% discount at 30%, and the other budgets at the 10% discount | The leak guard needs every role filled, and the official selection is what made the choice. ADR 0003 lists the two sensitivities separately | Relax the guard; cross every budget with both discounts | Accepted |
+| D110 | **Calibration uses deciles made inside each fold, and only the folds scored in dollars** (0–3 in seed 0) | Fold 4 chose class transformation, whose score is a change in the purchase rate, so comparing it with profit means nothing | Pool all five folds; convert the score to dollars | Accepted |
+| D111 | **"Beats", "earns", "loses" and similar words are used only for gates 1, 1b, 2 and 3 at the main settings.** Sensitivities, seeds, deciles and curves get numbers and intervals only (narrows D80) | In the rehearsal, three comparisons of pure noise with random targeting had intervals that excluded zero | Keep D80 for every table; adjust for multiple comparisons, which the frozen protocol doesn't do | Accepted |
+| D112 | **The sentences after the result line are fixed in the brief's step 4:** how a FAIL is worded, the smallest detectable difference (2.8 × interval width ÷ 3.92), and what is said if gate 1 passes and gate 2 fails (the result line stays) | ADR 0003 §9 fixes the result line, but not these cases. Wording chosen after the result could soften it | Write them after the run | Accepted |
+
+## S. Review before the judging run ([`docs/06a_manager_prerun_review.md`](06a_manager_prerun_review.md))
+
+Set before any real uplift score met an outcome.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D113 | **The manager's go (D105): `make judge` may run once,** on a commit whose code is that of `bbe10fb`. Only documents may differ | The rehearsal matches on the Mac, CI is green, every planted fault is caught, and the real files pass every check up to the first valued score | Another review round | Accepted |
+| D114 | **Whatever the judge says is committed before it is discussed.** If it stops with an error, nothing is edited or deleted, and the owner sends the message | A result seen first and committed later could be quietly dropped or rerun | Review the result, then commit it | Accepted |
+
+## T. The verdict, and pull request 7's final review ([`docs/06b_manager_review_verdict.md`](06b_manager_review_verdict.md))
+
+Set after the judging run. None of them changes the protocol or the result.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D115 | **The verdict is FAIL and final for this project:** uplift minus response is +$0.0195 per customer [−$0.0146, +$0.0560]. No learner, grid, budget or target changes because of it | The rules were fixed so that a FAIL would be reported (D09). There is no untouched data left to test a new idea on (L5) | Try other learners or features, which would be fitting to the test | Accepted |
+| D116 | **How the result is quoted:** with its interval, the words "no evidence of a difference", and the comparison with random targeting (+$0.003 [−$0.027, +$0.029]). Results by budget, seed or tenth are never quoted as findings (extends D84) | About $0.017 of the $0.0195 is the response model's estimate falling below random targeting, so the number alone flatters uplift | Quote the estimate alone | Accepted |
+| D117 | **The decision layer goes ahead as a demonstration of the method.** Its value figures come from measured policy values with intervals, never from the scores. Every output that names customers says that the policy failed its test | The scores don't match measured profit (L13), and later phases still show how such a system is built and run | Stop the project here; show the scores as expected profit | Accepted |
+| D118 | **Pull request 7 is accepted; Phase 6 closes when it is merged,** once CI is green | Every condition in the Phase 6 brief is met | — | Accepted |
