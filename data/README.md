@@ -18,7 +18,7 @@ Both are published through scikit-uplift's data releases
 | Dataset | File | Source | SHA-256 | First downloaded |
 | --- | --- | --- | --- | --- |
 | Hillstrom | `data/raw/hillstorm_no_indices.csv.gz` (the publisher's spelling) | [`scikit-uplift-data`](https://github.com/maks-sh/scikit-uplift-data/releases/tag/hillstrom-v1), release `hillstrom-v1` (the file scikit-uplift 0.7.1 fetches) | `bab6578f60db5d792f1c2372c502f029152a5249cf5ea84390f3b7f885d7234f` | 18 December 2026 |
-| Criteo | Recorded in pull request 6, when it is first downloaded | | | |
+| Criteo | Not downloaded: the scale test was cut (D101) | | | |
 
 `make data` downloads the Hillstrom file once and refuses to go on if its SHA-256 differs from this one; a file that
 fails is deleted (D15, D19).
