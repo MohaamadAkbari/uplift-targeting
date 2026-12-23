@@ -246,3 +246,12 @@ All set before any real uplift score met an outcome. The manager's trial run use
 | D110 | **Calibration uses deciles made inside each fold, and only the folds scored in dollars** (0–3 in seed 0) | Fold 4 chose class transformation, whose score is a change in the purchase rate, so comparing it with profit means nothing | Pool all five folds; convert the score to dollars | Accepted |
 | D111 | **"Beats", "earns", "loses" and similar words are used only for gates 1, 1b, 2 and 3 at the main settings.** Sensitivities, seeds, deciles and curves get numbers and intervals only (narrows D80) | In the rehearsal, three comparisons of pure noise with random targeting had intervals that excluded zero | Keep D80 for every table; adjust for multiple comparisons, which the frozen protocol doesn't do | Accepted |
 | D112 | **The sentences after the result line are fixed in the brief's step 4:** how a FAIL is worded, the smallest detectable difference (2.8 × interval width ÷ 3.92), and what is said if gate 1 passes and gate 2 fails (the result line stays) | ADR 0003 §9 fixes the result line, but not these cases. Wording chosen after the result could soften it | Write them after the run | Accepted |
+
+## S. Review before the judging run ([`docs/06a_manager_prerun_review.md`](06a_manager_prerun_review.md))
+
+Set before any real uplift score met an outcome.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D113 | **The manager's go (D105): `make judge` may run once,** on a commit whose code is that of `bbe10fb`. Only documents may differ | The rehearsal matches on the Mac, CI is green, every planted fault is caught, and the real files pass every check up to the first valued score | Another review round | Accepted |
+| D114 | **Whatever the judge says is committed before it is discussed.** If it stops with an error, nothing is edited or deleted, and the owner sends the message | A result seen first and committed later could be quietly dropped or rerun | Review the result, then commit it | Accepted |
