@@ -1,7 +1,7 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -54,6 +54,15 @@ uplift-verify: data  ## Rebuild seed 0 and compare it with configs/scores.yaml
 
 experiments:  ## Phase 5 choices -> reports/experiments.md (needs the official run in outputs/)
 	$(PY) scripts/experiments.py
+
+judge-rehearsal: data  ## Rehearse the judging run on shuffled outcomes and invented scores -> outputs/rehearsal/ (D106)
+	$(PY) scripts/judge_rehearsal.py
+
+judge: data  ## The judging run -> reports/evaluation.json. ONCE, and only after the manager's written go (D105)
+	$(PY) scripts/judge.py
+
+evaluation:  ## The report and charts from the judge's saved numbers -> reports/evaluation.md
+	$(PY) scripts/evaluation.py
 
 clean:  ## Remove caches and build outputs
 	rm -rf build dist .pytest_cache .ruff_cache .coverage htmlcov
