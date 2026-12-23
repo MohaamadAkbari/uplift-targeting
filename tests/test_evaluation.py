@@ -158,6 +158,12 @@ def test_a_fail_with_the_interval_below_zero(results):
     assert "with 80% power" in text
 
 
+def test_a_negative_estimate_is_not_enough_to_say_that_the_response_model_earned_more(results):
+    text = verdict_part(report(results(block([-0.02, -0.06, 0.01]))))
+    assert "No evidence of a difference between the two policies." in text
+    assert "The response model earned more" not in text
+
+
 def test_the_smallest_detectable_difference():
     assert smallest_detectable([0.0, -0.0196, 0.0196]) == pytest.approx(0.028)
 
@@ -217,6 +223,25 @@ def test_strong_words_are_for_the_main_gates_only(results, main_block):
     for title, part in sections.items():
         if title != "The gates":
             assert not STRONG.search(part), title
+
+
+def test_what_each_gate_needs_to_pass(results):
+    """An interval above zero against the response model; a higher estimate against the other two (D44)."""
+    higher = NOISE  # a higher estimate, with zero in the interval
+    text = report(results(block(higher, random=higher, everyone=BAD), block(higher, random=higher, everyone=BAD)))
+    gates = {}
+    for line in text.splitlines():
+        cells = [cell.strip(" *") for cell in line.strip("|").split("|")]
+        if len(cells) == 5 and cells[0] in ("1 · Verdict", "2", "3"):
+            gates[(cells[0], cells[1].split("− ")[1])] = cells[4]
+    assert gates == {
+        ("1 · Verdict", "response"): "Fail",
+        ("2", "random"): "Pass",
+        ("2", "email everyone"): "Fail",
+        ("3", "response"): "Fail",
+        ("3", "random"): "Pass",
+        ("3", "email everyone"): "Fail",
+    }
 
 
 def test_gate_5_counts_the_seeds_that_pass(results):

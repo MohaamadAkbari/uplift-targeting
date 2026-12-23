@@ -317,6 +317,11 @@ class TestOnce:
         with pytest.raises(RerunError):
             run(judged, df, rerun_reason=reason)
 
+    def test_a_blank_reason_does_not_help_after_the_result_is_deleted(self, judged, df):
+        (judged / judge.RESULTS).unlink()
+        with pytest.raises(RerunError):
+            run(judged, df, rerun_reason="  ")
+
     def test_a_reason_is_recorded_with_every_earlier_attempt(self, judged, df):
         commit(judged, "the verdict")
         run(judged, df, rerun_reason="a bug in the share emailed")
