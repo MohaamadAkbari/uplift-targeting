@@ -125,3 +125,18 @@ def test_the_cap_changes_28_buyers_in_the_real_file():
 
     spend = load(verify(DEFAULT_DIR / FILENAME))["spend"]
     assert int((spend > CAP).sum()) == 28
+
+
+def test_a_refit_never_receives_the_outcomes_of_the_fold_it_scores(
+    df, folds, official_logs, response_logs, monkeypatch
+):
+    """They are blanked first, so a learner that looked at them would fail and not leak."""
+    real, seen = judge_fits.nested.refit, []
+
+    def spy(data, train, held, *args):
+        seen.append(np.isnan(data.profit[held]).all() and not data.bought[held].any())
+        return real(data, train, held, *args)
+
+    monkeypatch.setattr(judge_fits.nested, "refit", spy)
+    fit_no_discount(df, folds, official_logs, response_logs, ECON)
+    assert seen == [True] * 5
