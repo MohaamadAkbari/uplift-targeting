@@ -67,8 +67,9 @@ def _reading(difference: Bounds) -> str:
     return "worse" if difference[2] < 0 else "no evidence of a difference"
 
 
-def _table(header: Sequence[str], rows: Sequence[Sequence[str]], left: int = 1) -> list[str]:
-    ruler = ["---" if i < left else "---:" for i in range(len(header))]
+def _table(header: Sequence[str], rows: Sequence[Sequence[str]], left: int = 1, words: int = 0) -> list[str]:
+    """The first `left` and the last `words` columns hold text; the ones between hold numbers."""
+    ruler = ["---" if i < left or i >= len(header) - words else "---:" for i in range(len(header))]
     return [f"| {' | '.join(row)} |" for row in (header, ruler, *rows)]
 
 
@@ -243,7 +244,7 @@ def _gates(results: Mapping) -> list[str]:
         " zero; against random targeting and emailing everyone, a higher estimate is enough (D44). A later gate never"
         " rescues an earlier one.",
         "",
-        *_table(["Gate", "Comparison", "Difference", "Reading", "Result"], rows, left=2),
+        *_table(["Gate", "Comparison", "Difference", "Reading", "Result"], rows, left=2, words=2),
         "",
         "Emailing everyone sends far more emails, and an email adds conversions on average, so a smaller policy is"
         " expected to win fewer of them.",
@@ -517,9 +518,7 @@ def _chart(results: Mapping, outcome: str, path: Path) -> None:
         f"REHEARSAL: {heading}" if results["kind"] == "rehearsal" else heading, loc="left", color=INK, fontsize=12
     )
     axes.set_xlabel("Customers emailed, highest score first (%)", color=MUTED)
-    axes.set_ylabel(
-        UNITS[outcome].replace("points", "points per customer") if scale == 100 else UNITS[outcome], color=MUTED
-    )
+    axes.set_ylabel(UNITS[outcome][0].upper() + UNITS[outcome][1:], color=MUTED)
     axes.set_xlim(0, 100)
     axes.grid(axis="y", color=GRID, linewidth=0.8)
     axes.set_axisbelow(True)
