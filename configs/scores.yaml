@@ -1,0 +1,16 @@
+# The SHA-256 of each seed's uplift scores, as 64-bit floats in file order (D94). Written by `make uplift`.
+# `make judge` refuses any other scores. Never edit this file: a mismatch means the scores have changed.
+commit: 74e84b4aad9bf6a35b1fd578f5db933e9fe81c29
+machine: Darwin arm64
+versions:
+  python: 3.14.6
+  lightgbm: 4.7.0
+  econml: 0.17.1
+  scikit-learn: 1.9.1
+  numpy: 2.5.5
+scores_sha256:
+  0: 98078a3893b6af04b5dee23da5be0cb7800ca0644f30132964c9b46bfa9ceb30
+  1: 44215793ff49ba1499fc7ef49c080ed9e3608c7fdf4d89d71f8f9f9d4a4caee4
+  2: b36e09569cdb222ad0a0b892838f24ad8d4eb2eeac9c7812b284ff41c5aec8c1
+  3: 5dea335a7ac8f9086c26c95336059dd4f8c139f3ba923e12468281fe0ce057b7
+  4: 563b7e60d43fc722080a5260a7880f8fb319e5862b5a5bedaea22bf2d6f98d2d
