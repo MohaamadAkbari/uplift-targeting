@@ -11,7 +11,7 @@ campaign earns the most *incremental* profit.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Status: Phase 5](https://img.shields.io/badge/status-phase%205%20%C2%B7%20uplift%20models-orange.svg)](#roadmap)
+[![Status: Phase 6](https://img.shields.io/badge/status-phase%206%20%C2%B7%20evaluated-orange.svg)](#roadmap)
 [![Causal ML](https://img.shields.io/badge/causal%20ML-uplift%20modelling-6f42c1.svg)](#approach)
 
 [Problem](#the-problem) · [Approach](#approach) · [Data](#data) · [Roadmap](#roadmap) ·
@@ -31,23 +31,26 @@ campaign data. It then turns the estimates into a targeting list that maximises 
 budget. Every phase follows a production lifecycle: framing, data checks, baselines, models, causal evaluation, a
 decision layer, deployment, monitoring and iteration.
 
-> **Status: Phases 0–5 done; Phase 6 (evaluation) next.** Seven uplift learners were compared inside each training fold,
-> and every customer now has a score from a model that never saw them ([experiments](reports/experiments.md)). **Whether
-> targeting by those scores pays has not been judged yet.** The evaluation protocol
-> ([ADR 0003](docs/decisions/0003-evaluation-protocol.md)) was fixed before any model ran, and allows one judging run. The
-> [roadmap](#roadmap) shows what is planned and what is done; this README is updated as each phase closes.
+> **Status: Phases 0–6 done; Phase 7 (decision layer) next.** The uplift policy was judged once, under a
+> [protocol](docs/decisions/0003-evaluation-protocol.md) fixed before any model ran, and **it failed its test**: no evidence
+> that it earns more than emailing the likeliest buyers. The later phases go on as a demonstration of the method (D117). The
+> [roadmap](#roadmap) shows what is planned and what is done.
 
 ## Findings so far
 
 From the [problem brief](docs/01_problem_brief.md), the [preliminary check](reports/preliminary_check.md), the
-[data checks](reports/data_checks.md) and the [baselines](reports/baselines.md), under the stated economics (30% margin,
-$0.10 per email, a 10% discount for emailed buyers):
+[data checks](reports/data_checks.md), the [baselines](reports/baselines.md) and the [evaluation](reports/evaluation.md),
+under the stated economics (30% margin, $0.10 per email, a 10% discount for emailed buyers):
 
+- **Uplift targeting failed its test.** At a 30% budget its estimated profit is $0.0195 per customer above the response
+  model's [−$0.0146, +$0.0560]: no evidence of a difference. It can't be told apart from random targeting either (+$0.003
+  [−$0.027, +$0.029]), and the target is missed with all five random seeds. The test could detect a gap of about $0.05, so
+  a smaller gain could still exist ([evaluation](reports/evaluation.md), [model card](docs/model_card.md)).
 - **Emailing everyone doesn't pay.** The email clearly changes behaviour (conversions +0.50 points
   [+0.35, +0.64]), but profit from emailing everyone is −$0.046 per customer [−$0.108, +$0.009]: no evidence of a
   gain, and a clear loss for the women's email (−$0.080 [−$0.143, −$0.021]). The discount also goes to customers who
-  would have bought anyway. Without it, emailing everyone earns +$0.079 [+$0.007, +$0.144]. Targeting is the whole
-  game.
+  would have bought anyway. Without it, emailing everyone earns +$0.079 [+$0.007, +$0.144]. With it,
+  only better targeting could make the campaign pay.
 - **One email is worth +$23.17 to a persuadable and −$11.74 to a sure thing,** so "email the likeliest
   buyers" can lose money: it also reaches customers who would have bought anyway.
 - **Emailing the likeliest buyers is not measurably better than emailing at random.** At a 30% budget its estimated
@@ -143,7 +146,7 @@ Hillstrom and checks its SHA-256 before anything is computed (D15, D19).
 | 3 · Pipeline | Features and cross-fitting folds stratified by arm and conversion; a tested package | `features/build.py`, `data/folds.py`, `configs/folds.yaml` | ✅ |
 | 4 · Baselines | Random, treat-everyone, response model | [Baselines](reports/baselines.md), `models/response.py`, `models/outcome.py`, `evaluate/selection.py` | ✅ |
 | 5 · Models | S/T/X/DR-learners, transformed outcome, class transformation, causal forest, chosen by nested selection inside each training fold (ADR 0003) | [Experiments](reports/experiments.md), `models/uplift.py`, `models/forest.py`, `models/nested.py`, `configs/scores.yaml` | ✅ |
-| 6 · Evaluation | Qini/uplift curves with bootstrap bands, calibration by decile, model card | `reports/evaluation.md` | ⬜ |
+| 6 · Evaluation | One judging run against a frozen protocol; Qini curves with bootstrap bands, calibration, model card. **Verdict: FAIL** | [Evaluation](reports/evaluation.md), [model card](docs/model_card.md), `evaluate/judge.py`, `evaluate/gates.py` | ✅ |
 | 7 · Decision layer | Knapsack, multi-treatment MILP, off-policy value | `reports/decision_policy.md` | ⬜ |
 | 8 · Deployment | Weekly batch job, what-if-budget API, Docker, CI | `docs/deployment.md` | ⬜ |
 | 9 · Monitoring | Permanent control group, feature and uplift-score drift, runbook | `monitoring/`, `docs/runbook.md` | ⬜ |
@@ -189,14 +192,15 @@ uplift-targeting/
 ├── data/
 │   └── README.md               data card; the data itself is never committed
 ├── docs/
-│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–05)
+│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–06)
 │   ├── decision_log.md         every decision that shapes results (D01…)
+│   ├── model_card.md           what the scores are, how they did, and what not to use them for
 │   ├── limitations.md          what the project cannot show, and what was decided about each
 │   └── decisions/              decision records (0001 economics, 0002 success target, 0003 evaluation protocol,
 │                               0004 capped-spend sensitivity)
 ├── monitoring/                 control-group lift and drift monitors (Phase 9)
 ├── notebooks/                  exploratory analysis
-├── reports/                    generated reports (make preliminary, eda, baselines, experiments)
+├── reports/                    generated reports (make preliminary, eda, baselines, experiments, evaluation)
 ├── scripts/                    entry points for report scripts
 ├── src/uplift_targeting/
 │   ├── config.py               the economics: loader, customer_profit, email_value
@@ -205,7 +209,7 @@ uplift-targeting/
 │   ├── models/                 the response model, the AIPW outcome models, the seven uplift learners, nested
 │   │                           selection, the official scoring run
 │   ├── evaluate/               policy value (IPW/AIPW), Qini, AUUC, paired bootstrap, model selection, the
-│   │                           baselines and experiments reports, the judging guard
+│   │                           baselines, experiments and evaluation reports, the judging run and its guard
 │   ├── policy/                 budget-constrained targeting (knapsack, MILP)
 │   ├── serve/                  batch scoring and the what-if-budget API
 │   └── monitor/                control-group lift and drift
@@ -236,10 +240,15 @@ make eda           # rebuild reports/data_checks.md (a few minutes)
 make folds         # build the cross-fitting folds and check them against configs/folds.yaml
 make baselines     # rebuild reports/baselines.md (about 2 minutes)
 make experiments   # rebuild reports/experiments.md (needs the official run's files, see below)
+make evaluation    # rebuild reports/evaluation.md and its charts from the judge's saved numbers
+make judge-rehearsal   # rehearse the judging run on shuffled data (about 7 minutes)
 ```
 
 The official uplift scores were made once, by `make uplift` at commit `74e84b4`. Their files stay out of git; only their
 hashes are committed, in `configs/scores.yaml`, so `make experiments` runs where those files are.
+
+The verdict was computed once, by `make judge` at commit `1add7c1`, and its numbers are in `reports/evaluation.json`. The
+judge refuses to run again without a written reason (D54, D108).
 
 EconML is needed only for the uplift models and their tests; `make install` leaves it out. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.

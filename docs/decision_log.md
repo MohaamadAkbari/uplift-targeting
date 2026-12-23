@@ -255,3 +255,14 @@ Set before any real uplift score met an outcome.
 | --- | --- | --- | --- | --- |
 | D113 | **The manager's go (D105): `make judge` may run once,** on a commit whose code is that of `bbe10fb`. Only documents may differ | The rehearsal matches on the Mac, CI is green, every planted fault is caught, and the real files pass every check up to the first valued score | Another review round | Accepted |
 | D114 | **Whatever the judge says is committed before it is discussed.** If it stops with an error, nothing is edited or deleted, and the owner sends the message | A result seen first and committed later could be quietly dropped or rerun | Review the result, then commit it | Accepted |
+
+## T. The verdict, and pull request 7's final review ([`docs/06b_manager_review_verdict.md`](06b_manager_review_verdict.md))
+
+Set after the judging run. None of them changes the protocol or the result.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D115 | **The verdict is FAIL and final for this project:** uplift minus response is +$0.0195 per customer [−$0.0146, +$0.0560]. No learner, grid, budget or target changes because of it | The rules were fixed so that a FAIL would be reported (D09). There is no untouched data left to test a new idea on (L5) | Try other learners or features, which would be fitting to the test | Accepted |
+| D116 | **How the result is quoted:** with its interval, the words "no evidence of a difference", and the comparison with random targeting (+$0.003 [−$0.027, +$0.029]). Results by budget, seed or tenth are never quoted as findings (extends D84) | About $0.017 of the $0.0195 is the response model's estimate falling below random targeting, so the number alone flatters uplift | Quote the estimate alone | Accepted |
+| D117 | **The decision layer goes ahead as a demonstration of the method.** Its value figures come from measured policy values with intervals, never from the scores. Every output that names customers says that the policy failed its test | The scores don't match measured profit (L13), and later phases still show how such a system is built and run | Stop the project here; show the scores as expected profit | Accepted |
+| D118 | **Pull request 7 is accepted; Phase 6 closes when it is merged,** once CI is green | Every condition in the Phase 6 brief is met | — | Accepted |
