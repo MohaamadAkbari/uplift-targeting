@@ -5,12 +5,13 @@
 ```bash
 python -m venv .venv && source .venv/bin/activate
 brew install libomp   # macOS only: LightGBM needs it
-make install   # the package and dev tools, editable
+make install-uplift   # the package, dev tools and EconML, editable
 make hooks     # pre-commit: ruff, formatting, whitespace, large-file and secret checks on every commit
 make check     # lint + tests, the same as CI
 ```
 
-Add `make install-uplift` when a phase needs the uplift libraries (from Phase 5).
+EconML is needed from Phase 5 on, by the causal forest and its tests. It keeps scikit-learn below 1.10. Its version is
+pinned in `pyproject.toml` (D89): change it only with a new decision. `make install` leaves it out.
 
 ## Workflow
 

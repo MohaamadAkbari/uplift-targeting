@@ -11,7 +11,7 @@ campaign earns the most *incremental* profit.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Status: Phase 4](https://img.shields.io/badge/status-phase%204%20%C2%B7%20baselines-orange.svg)](#roadmap)
+[![Status: Phase 5](https://img.shields.io/badge/status-phase%205%20%C2%B7%20uplift%20models-orange.svg)](#roadmap)
 [![Causal ML](https://img.shields.io/badge/causal%20ML-uplift%20modelling-6f42c1.svg)](#approach)
 
 [Problem](#the-problem) · [Approach](#approach) · [Data](#data) · [Roadmap](#roadmap) ·
@@ -31,10 +31,11 @@ campaign data. It then turns the estimates into a targeting list that maximises 
 budget. Every phase follows a production lifecycle: framing, data checks, baselines, models, causal evaluation, a
 decision layer, deployment, monitoring and iteration.
 
-> **Status: Phases 0–4 done; Phase 5 (uplift models) next.** The baselines, including the response model that uplift
-> has to beat, are fitted and valued. No uplift model has been fitted yet. The evaluation protocol
-> ([ADR 0003](docs/decisions/0003-evaluation-protocol.md)) was fixed before any model ran. The [roadmap](#roadmap)
-> shows what is planned and what is done; this README is updated as each phase closes.
+> **Status: Phases 0–5 done; Phase 6 (evaluation) next.** Seven uplift learners were compared inside each training fold,
+> and every customer now has a score from a model that never saw them ([experiments](reports/experiments.md)). **Whether
+> targeting by those scores pays has not been judged yet.** The evaluation protocol
+> ([ADR 0003](docs/decisions/0003-evaluation-protocol.md)) was fixed before any model ran, and allows one judging run. The
+> [roadmap](#roadmap) shows what is planned and what is done; this README is updated as each phase closes.
 
 ## Findings so far
 
@@ -116,9 +117,8 @@ flowchart LR
 
 | Area | Tools |
 | --- | --- |
-| Data and modelling | Python · pandas · scikit-learn · LightGBM · scikit-uplift · EconML |
+| Data and modelling | Python · pandas · scikit-learn · LightGBM · EconML |
 | Optimisation | OR-Tools / PuLP |
-| Experiment tracking | MLflow |
 | Serving and orchestration | FastAPI · Prefect · Docker |
 | Quality | pytest · ruff · GitHub Actions |
 
@@ -127,7 +127,7 @@ flowchart LR
 | Dataset | Size | Treatment | Outcomes | Role |
 | --- | --- | --- | --- | --- |
 | [Hillstrom / MineThatData e-mail](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html) | 64,000 customers, 8 readable features | 3 random arms: men's email, women's email, no email | visit, conversion, spend (two weeks after the email) | First pass and write-up: small and easy to interpret |
-| [Criteo Uplift v2.1](https://ailab.criteo.com/criteo-uplift-prediction-dataset/) | ~13.98 M rows, 12 anonymised features (f0–f11) | ~85% treated / ~15% control | visit (~4.7%), conversion (~0.29%) | Scale: real imbalance and rare outcomes |
+| [Criteo Uplift v2.1](https://ailab.criteo.com/criteo-uplift-prediction-dataset/) | ~13.98 M rows, 12 anonymised features (f0–f11) | ~85% treated / ~15% control | visit (~4.7%), conversion (~0.29%) | Not used: the scale test was cut (D101) |
 
 Both datasets are published through [`scikit-uplift`](https://github.com/maks-sh/scikit-uplift)'s data releases.
 **Neither is committed to this repository**, and `data/` stays out of version control. `make data` downloads
@@ -142,7 +142,7 @@ Hillstrom and checks its SHA-256 before anything is computed (D15, D19).
 | 2 · Data | Randomisation gate (four tests), balance, spend profile, data card | [Data card](data/README.md), [data checks](reports/data_checks.md), [ADR 0004](docs/decisions/0004-capped-spend-sensitivity.md) (capped-spend sensitivity) | ✅ |
 | 3 · Pipeline | Features and cross-fitting folds stratified by arm and conversion; a tested package | `features/build.py`, `data/folds.py`, `configs/folds.yaml` | ✅ |
 | 4 · Baselines | Random, treat-everyone, response model | [Baselines](reports/baselines.md), `models/response.py`, `models/outcome.py`, `evaluate/selection.py` | ✅ |
-| 5 · Models | S/T/X/DR-learners, transformed outcome, class transformation, causal forest, chosen by nested selection inside each training fold (ADR 0003) | `reports/experiments.md` | ⬜ |
+| 5 · Models | S/T/X/DR-learners, transformed outcome, class transformation, causal forest, chosen by nested selection inside each training fold (ADR 0003) | [Experiments](reports/experiments.md), `models/uplift.py`, `models/forest.py`, `models/nested.py`, `configs/scores.yaml` | ✅ |
 | 6 · Evaluation | Qini/uplift curves with bootstrap bands, calibration by decile, model card | `reports/evaluation.md` | ⬜ |
 | 7 · Decision layer | Knapsack, multi-treatment MILP, off-policy value | `reports/decision_policy.md` | ⬜ |
 | 8 · Deployment | Weekly batch job, what-if-budget API, Docker, CI | `docs/deployment.md` | ⬜ |
@@ -159,7 +159,7 @@ model.
 Every decision is in the [decision log](docs/decision_log.md) (D01…); the larger ones have a record in
 [`docs/decisions/`](docs/decisions/).
 
-- **Data:** Hillstrom for the full system; Criteo as a time-boxed scale test on conversions (D10, D37).
+- **Data:** Hillstrom for the full system; the Criteo scale test was planned, then cut to protect the time budget (D10, D101).
 - **Economics:** 30% margin, $0.10 per email, a 10% discount for emailed buyers, with a no-discount sensitivity
   (D03, D04, [ADR 0001](docs/decisions/0001-economics.md)).
 - **Objective:** incremental two-week profit; conversions as the second gate (D05, D09).
@@ -183,27 +183,29 @@ uplift-targeting/
 ├── .github/                    CI workflow, pull-request template, Dependabot
 ├── configs/
 │   ├── economics.yaml          margin, email cost, discount, budget, control share (ADR 0001)
+│   ├── scores.yaml             SHA-256 of the official uplift scores (D94)
 │   ├── folds.yaml              SHA-256 of each seed's cross-fitting folds (D64)
 │   └── protocol_freeze.yaml    SHA-256 of the frozen evaluation protocol (D51)
 ├── data/
 │   └── README.md               data card; the data itself is never committed
 ├── docs/
-│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–04)
+│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–05)
 │   ├── decision_log.md         every decision that shapes results (D01…)
 │   ├── limitations.md          what the project cannot show, and what was decided about each
 │   └── decisions/              decision records (0001 economics, 0002 success target, 0003 evaluation protocol,
 │                               0004 capped-spend sensitivity)
 ├── monitoring/                 control-group lift and drift monitors (Phase 9)
 ├── notebooks/                  exploratory analysis
-├── reports/                    generated reports (make preliminary, make eda, make baselines)
+├── reports/                    generated reports (make preliminary, eda, baselines, experiments)
 ├── scripts/                    entry points for report scripts
 ├── src/uplift_targeting/
 │   ├── config.py               the economics: loader, customer_profit, email_value
 │   ├── data/                   Hillstrom download and loader, data checks and their report, folds
 │   ├── features/               the feature matrix: seven features in 11 fixed columns
-│   ├── models/                 the response model, the AIPW outcome models, LightGBM settings; later uplift learners
+│   ├── models/                 the response model, the AIPW outcome models, the seven uplift learners, nested
+│   │                           selection, the official scoring run
 │   ├── evaluate/               policy value (IPW/AIPW), Qini, AUUC, paired bootstrap, model selection, the
-│   │                           baselines report, the judging guard
+│   │                           baselines and experiments reports, the judging guard
 │   ├── policy/                 budget-constrained targeting (knapsack, MILP)
 │   ├── serve/                  batch scoring and the what-if-budget API
 │   └── monitor/                control-group lift and drift
@@ -223,7 +225,7 @@ cd uplift-targeting
 python -m venv .venv && source .venv/bin/activate
 
 brew install libomp   # macOS only: LightGBM needs it
-make install   # the package and dev tools (editable)
+make install-uplift   # the package, dev tools and EconML (editable)
 make hooks     # pre-commit checks on every commit
 make check     # lint + unit tests, the same as CI
 make help      # every target
@@ -233,10 +235,14 @@ make preliminary   # rebuild reports/preliminary_check.md (about 10 seconds)
 make eda           # rebuild reports/data_checks.md (a few minutes)
 make folds         # build the cross-fitting folds and check them against configs/folds.yaml
 make baselines     # rebuild reports/baselines.md (about 2 minutes)
+make experiments   # rebuild reports/experiments.md (needs the official run's files, see below)
 ```
 
-The uplift libraries are an optional extra (`make install-uplift`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the
-workflow.
+The official uplift scores were made once, by `make uplift` at commit `74e84b4`. Their files stay out of git; only their
+hashes are committed, in `configs/scores.yaml`, so `make experiments` runs where those files are.
+
+EconML is needed only for the uplift models and their tests; `make install` leaves it out. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
 
 ## Citation
 

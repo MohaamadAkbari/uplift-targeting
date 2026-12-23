@@ -22,6 +22,7 @@ dependencies = [
     "pyarrow>=15",
     "scipy>=1.11",
     "scikit-learn>=1.5",
+    "threadpoolctl>=3.1",  # holds every fit to one thread (D91); scikit-learn installs it anyway
     "lightgbm>=4.5",  # every model from Phase 4 on; on macOS it also needs `brew install libomp` (D74)
     "matplotlib>=3.8",
     "pyyaml>=6",
@@ -38,8 +39,8 @@ dev = [
     "nbconvert>=7",
     "ipykernel",
 ]
-uplift = [            # Phases 5-6: uplift libraries
-    "scikit-uplift>=0.5",
+uplift = [
+    "econml==0.17.1",  # the causal forest; pinned, because its default settings are part of the result (D89, D90)
 ]
 
 [project.urls]
