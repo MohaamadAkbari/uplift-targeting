@@ -71,30 +71,37 @@ def check_versions(root: Path) -> dict[str, str]:
     return found
 
 
-def _attempts(root: Path) -> list[dict]:
-    path = root / STARTED
+def attempts_so_far(root: Path, started: Path = STARTED) -> list[dict]:
+    path = root / started
     return json.loads(path.read_text()) if path.exists() else []
 
 
-def check_first_run(root: Path, this_run: dict, rerun_reason: str | None) -> str | None:
+def check_first_run(
+    root: Path,
+    this_run: dict,
+    rerun_reason: str | None,
+    started: Path = STARTED,
+    outputs: Sequence[Path] = (RESULTS, REPORT),
+) -> str | None:
     """Refuse a second run without a reason, whatever became of the first one's files (D54, D108). Returns the reason.
 
     A run that stopped before its numbers were saved may restart, on the same commit and library versions.
+    started, outputs: the run's own record and committed files. The defaults are the judge's.
     """
-    attempts = _attempts(root)
+    attempts = attempts_so_far(root, started)
     reason = (rerun_reason or "").strip() or None
     finished = any(attempt["finished"] for attempt in attempts)
     if finished and reason is None:
         raise RerunError(
-            f"{STARTED} shows that the judge has run. A rerun needs --rerun-reason, and the reason goes in the "
+            f"{started} shows that this has already run. A rerun needs --rerun-reason, and the reason goes in the "
             "decision log"
         )
-    committed = [check_not_already_judged(root, root / path, reason) for path in (RESULTS, REPORT)]
+    committed = [check_not_already_judged(root, root / path, reason) for path in outputs]
     if reason is not None and not finished and not any(committed):
-        raise JudgeError("there is nothing to rerun: the judge has not run yet")
+        raise JudgeError("there is nothing to rerun: this has not run yet")
     if reason is None and attempts and any(attempts[-1][key] != value for key, value in this_run.items()):
         raise JudgeError(
-            f"{STARTED} shows that a judging run was started on another commit or with other library versions. "
+            f"{started} shows that a run was started on another commit or with other library versions. "
             "Nothing may change once it has started. Stop, and ask before deleting anything"
         )
     return reason
@@ -103,7 +110,7 @@ def check_first_run(root: Path, this_run: dict, rerun_reason: str | None) -> str
 # --- the inputs -------------------------------------------------------------------------------------------------------
 
 
-def _load_scores(root: Path) -> dict[int, SeedRun]:
+def load_official_scores(root: Path) -> dict[int, SeedRun]:
     """The official scores and logs of all five seeds, after their hashes, folds, choices and leak guard (D94)."""
     missing = sorted(set(SEEDS) - set(recorded_scores(root / SCORES)))
     if missing:
@@ -114,7 +121,7 @@ def _load_scores(root: Path) -> dict[int, SeedRun]:
         raise JudgeError(f"a file of the official scoring run is missing: {error.filename}") from error
 
 
-def _model_ids(run: SeedRun) -> list[str]:
+def model_ids(run: SeedRun) -> list[str]:
     names = {log["outer_fold"]: log["model_id"] for log in run.logs}
     return [names[int(k)] for k in run.folds]
 
@@ -153,7 +160,7 @@ def _fit(root: Path, df: pd.DataFrame, scored: dict[int, SeedRun], econ: Economi
 # --- the run ----------------------------------------------------------------------------------------------------------
 
 
-def _write(path: Path, content) -> None:
+def write_json(path: Path, content) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_suffix(".part")
     part.write_text(json.dumps(content, indent=1) + "\n")
@@ -179,7 +186,7 @@ def run_judge(
     # 3-4. The data, and the official scores of every seed
     df = load_data(root)
     econ = load_economics()
-    scored = _load_scores(root)
+    scored = load_official_scores(root)
     folds_sha256 = {}
     for seed, run in scored.items():
         checked = preflight(
@@ -192,15 +199,15 @@ def run_judge(
             folds=run.folds,
             logs=run.logs,
             seed=seed,
-            score_model=_model_ids(run),
+            score_model=model_ids(run),
             rerun_reason=reason,
         )
         folds_sha256[str(seed)] = checked["folds_sha256"]
     print("The code, protocol, data, folds, official scores and uplift logs are the recorded ones", flush=True)
 
     # 5. From here on, the run leaves a trace
-    attempts = [*_attempts(root), {**this_run, "rerun_reason": reason, "finished": False}]
-    _write(root / STARTED, attempts)
+    attempts = [*attempts_so_far(root), {**this_run, "rerun_reason": reason, "finished": False}]
+    write_json(root / STARTED, attempts)
 
     # 6-8. The judge's own fits, and proof that this set-up gives the numbers already known
     inputs = _fit(root, df, scored, econ)
@@ -221,8 +228,8 @@ def run_judge(
         "rerun_reason": reason,
         "attempts": attempts,
     }
-    _write(root / COPY, {"kind": "official", "run": record, **numbers})
-    _write(root / STARTED, attempts)
+    write_json(root / COPY, {"kind": "official", "run": record, **numbers})
+    write_json(root / STARTED, attempts)
     shutil.copyfile(root / COPY, root / RESULTS)
     print(f"Done. The numbers are in {RESULTS}. Now run `make evaluation`, and commit everything it writes")
 
