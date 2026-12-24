@@ -11,7 +11,7 @@ campaign earns the most *incremental* profit.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Status: Phase 6](https://img.shields.io/badge/status-phase%206%20%C2%B7%20evaluated-orange.svg)](#roadmap)
+[![Status: Phase 7](https://img.shields.io/badge/status-phase%207%20%C2%B7%20decision%20layer-orange.svg)](#roadmap)
 [![Causal ML](https://img.shields.io/badge/causal%20ML-uplift%20modelling-6f42c1.svg)](#approach)
 
 [Problem](#the-problem) · [Approach](#approach) · [Data](#data) · [Roadmap](#roadmap) ·
@@ -31,7 +31,7 @@ campaign data. It then turns the estimates into a targeting list that maximises 
 budget. Every phase follows a production lifecycle: framing, data checks, baselines, models, causal evaluation, a
 decision layer, deployment, monitoring and iteration.
 
-> **Status: Phases 0–6 done; Phase 7 (decision layer) next.** The uplift policy was judged once, under a
+> **Status: Phases 0–7 done; Phase 8 (deployment) next.** The uplift policy was judged once, under a
 > [protocol](docs/decisions/0003-evaluation-protocol.md) fixed before any model ran, and **it failed its test**: no evidence
 > that it earns more than emailing the likeliest buyers. The later phases go on as a demonstration of the method (D117). The
 > [roadmap](#roadmap) shows what is planned and what is done.
@@ -39,13 +39,17 @@ decision layer, deployment, monitoring and iteration.
 ## Findings so far
 
 From the [problem brief](docs/01_problem_brief.md), the [preliminary check](reports/preliminary_check.md), the
-[data checks](reports/data_checks.md), the [baselines](reports/baselines.md) and the [evaluation](reports/evaluation.md),
-under the stated economics (30% margin, $0.10 per email, a 10% discount for emailed buyers):
+[data checks](reports/data_checks.md), the [baselines](reports/baselines.md), the [evaluation](reports/evaluation.md) and
+the [decision layer](reports/decision_policy.md), under the stated economics (30% margin, $0.10 per email, a 10% discount for
+emailed buyers):
 
 - **Uplift targeting failed its test.** At a 30% budget its estimated profit is $0.0195 per customer above the response
   model's [−$0.0146, +$0.0560]: no evidence of a difference. It can't be told apart from random targeting either (+$0.003
   [−$0.027, +$0.029]), and the target is missed with all five random seeds. The test could detect a gap of about $0.05, so
   a smaller gain could still exist ([evaluation](reports/evaluation.md), [model card](docs/model_card.md)).
+- **No evidence that choosing the email per customer helps.** Giving each customer the higher-scoring of the men's and
+  women's emails, instead of a random one, changes profit by −$0.006 per customer [−$0.026, +$0.012]
+  ([decision layer](reports/decision_policy.md)).
 - **Emailing everyone doesn't pay.** The email clearly changes behaviour (conversions +0.50 points
   [+0.35, +0.64]), but profit from emailing everyone is −$0.046 per customer [−$0.108, +$0.009]: no evidence of a
   gain, and a clear loss for the women's email (−$0.080 [−$0.143, −$0.021]). The discount also goes to customers who
@@ -99,8 +103,8 @@ flowchart LR
     A[Randomised campaign data<br/>treatment + control] --> B[Randomisation and<br/>balance checks]
     B --> C[Uplift models<br/>S / T / X / DR-learners,<br/>causal forest]
     C --> D[Causal evaluation<br/>Qini, AUUC, bootstrap bands]
-    D --> E{Budget-constrained<br/>policy: knapsack / MILP}
-    E --> F[Targeting list with<br/>expected incremental value]
+    D --> E{Budget-constrained<br/>policy: ranking / linear program}
+    E --> F[Targeting list, labelled<br/>with the test's verdict]
     F --> G[(Campaign + permanent<br/>control group)]
     G -.->|measured lift, drift| H[Monitoring]
     H -.->|retrain trigger| C
@@ -111,8 +115,8 @@ flowchart LR
 2. **Evaluate causally.** Ordinary accuracy is meaningless when the label is counterfactual, so models are compared
    on Qini and uplift curves with bootstrap confidence bands, and checked for calibration by decile.
 3. **Decide under a budget.** Choose customers to maximise Σ(uplift × value − cost) subject to the budget (a
-   knapsack), extended to several treatments with different costs as a small MILP. Estimate the policy's value
-   off-policy on held-out data.
+   knapsack, which ranking solves exactly when every email costs the same). A linear program handles two emails with a
+   limit on each. The policy's value is measured on the trial, never added up from scores.
 4. **Run it like a product.** A weekly batch job writes the targeting list; an API answers "what if the budget
    changes?"; a permanent control group and drift monitors show when the model stops working.
 
@@ -121,7 +125,7 @@ flowchart LR
 | Area | Tools |
 | --- | --- |
 | Data and modelling | Python · pandas · scikit-learn · LightGBM · EconML |
-| Optimisation | OR-Tools / PuLP |
+| Optimisation | SciPy (HiGHS linear programming) |
 | Serving and orchestration | FastAPI · Prefect · Docker |
 | Quality | pytest · ruff · GitHub Actions |
 
@@ -147,7 +151,7 @@ Hillstrom and checks its SHA-256 before anything is computed (D15, D19).
 | 4 · Baselines | Random, treat-everyone, response model | [Baselines](reports/baselines.md), `models/response.py`, `models/outcome.py`, `evaluate/selection.py` | ✅ |
 | 5 · Models | S/T/X/DR-learners, transformed outcome, class transformation, causal forest, chosen by nested selection inside each training fold (ADR 0003) | [Experiments](reports/experiments.md), `models/uplift.py`, `models/forest.py`, `models/nested.py`, `configs/scores.yaml` | ✅ |
 | 6 · Evaluation | One judging run against a frozen protocol; Qini curves with bootstrap bands, calibration, model card. **Verdict: FAIL** | [Evaluation](reports/evaluation.md), [model card](docs/model_card.md), `evaluate/judge.py`, `evaluate/gates.py` | ✅ |
-| 7 · Decision layer | Knapsack, multi-treatment MILP, off-policy value | `reports/decision_policy.md` | ⬜ |
+| 7 · Decision layer | Ranking and a linear program within a budget, a budget simulator, the choice of email. Descriptive only | [Decision report](reports/decision_policy.md), [ADR 0005](docs/decisions/0005-decision-layer.md), `policy/` | ✅ |
 | 8 · Deployment | Weekly batch job, what-if-budget API, Docker, CI | `docs/deployment.md` | ⬜ |
 | 9 · Monitoring | Permanent control group, feature and uplift-score drift, runbook | `monitoring/`, `docs/runbook.md` | ⬜ |
 | 10 · Iteration | Next-campaign experiment design (power, MDE), bandit allocation as a stretch | `docs/iteration_plan.md` | ⬜ |
@@ -192,7 +196,7 @@ uplift-targeting/
 ├── data/
 │   └── README.md               data card; the data itself is never committed
 ├── docs/
-│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–06)
+│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–07)
 │   ├── decision_log.md         every decision that shapes results (D01…)
 │   ├── model_card.md           what the scores are, how they did, and what not to use them for
 │   ├── limitations.md          what the project cannot show, and what was decided about each
@@ -200,7 +204,7 @@ uplift-targeting/
 │                               0004 capped-spend sensitivity)
 ├── monitoring/                 control-group lift and drift monitors (Phase 9)
 ├── notebooks/                  exploratory analysis
-├── reports/                    generated reports (make preliminary, eda, baselines, experiments, evaluation)
+├── reports/                    generated reports (make preliminary, eda, baselines, experiments, evaluation, policy-report)
 ├── scripts/                    entry points for report scripts
 ├── src/uplift_targeting/
 │   ├── config.py               the economics: loader, customer_profit, email_value
@@ -210,7 +214,7 @@ uplift-targeting/
 │   │                           selection, the official scoring run
 │   ├── evaluate/               policy value (IPW/AIPW), Qini, AUUC, paired bootstrap, model selection, the
 │   │                           baselines, experiments and evaluation reports, the judging run and its guard
-│   ├── policy/                 budget-constrained targeting (knapsack, MILP)
+│   ├── policy/                 the optimiser, the choice of email, the budget simulator and their report
 │   ├── serve/                  batch scoring and the what-if-budget API
 │   └── monitor/                control-group lift and drift
 ├── tests/                      unit tests (run without the data)
@@ -242,6 +246,8 @@ make baselines     # rebuild reports/baselines.md (about 2 minutes)
 make experiments   # rebuild reports/experiments.md (needs the official run's files, see below)
 make evaluation    # rebuild reports/evaluation.md and its charts from the judge's saved numbers
 make judge-rehearsal   # rehearse the judging run on shuffled data (about 7 minutes)
+make policy-report    # rebuild reports/decision_policy.md from its saved numbers
+make policy-rehearsal  # rehearse the decision layer on shuffled data (a few minutes)
 ```
 
 The official uplift scores were made once, by `make uplift` at commit `74e84b4`. Their files stay out of git; only their

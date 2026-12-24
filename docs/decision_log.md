@@ -270,15 +270,23 @@ Set after the judging run. None of them changes the protocol or the result.
 ## U. Phase 7 brief ([`docs/07_manager_brief_phase7.md`](07_manager_brief_phase7.md)) and [ADR 0005](decisions/0005-decision-layer.md)
 
 All set before any per-email model met a real outcome. The manager's trial run used shuffled outcomes and invented scores.
-D120, D121 and D123 wait for the owner's approval on pull request 8.
+The owner approved D120, D121 and D123 on pull request 8.
 
 | ID | Decision | Rationale | Alternatives considered | Status |
 | --- | --- | --- | --- | --- |
 | D119 | **Phase 6 is closed** with #7 merged at `f259698`. Pull request 8 uses `feature/phase7-decision-layer` | Every condition of review 06b is met; the owner confirms CI | — | Accepted |
-| D120 | **ADR 0005 fixes the per-email analysis and the simulator before they run.** Scores come from S-learners on row G4, with no selection. Both analyses are descriptive | The data has already been judged on (L5). S-G4 was chosen most often in Phase 5 (6 of 25 folds), so no result decided it. The analysis was planned in D02 and D35, so D115 doesn't rule it out | Nested selection per email; drop the analysis | Proposed, owner approves |
-| D121 | **The main per-email comparison is *choice* minus *same customers, random email*** | Only the choice of email differs. The men's email did better on average, so other comparisons mix that with who is emailed | Choice minus the judged policy; choice minus men's for all, which was picked after seeing the averages | Proposed, owner approves |
+| D120 | **ADR 0005 fixes the per-email analysis and the simulator before they run.** Scores come from S-learners on row G4, with no selection. Both analyses are descriptive | The data has already been judged on (L5). S-G4 was chosen most often in Phase 5 (6 of 25 folds), so no result decided it. The analysis was planned in D02 and D35, so D115 doesn't rule it out | Nested selection per email; drop the analysis | Accepted (owner, 23 Dec 2026) |
+| D121 | **The main per-email comparison is *choice* minus *same customers, random email*** | Only the choice of email differs. The men's email did better on average, so other comparisons mix that with who is emailed | Choice minus the judged policy; choice minus men's for all, which was picked after seeing the averages | Accepted (owner, 23 Dec 2026) |
 | D122 | **The optimiser ranks when there are no per-email limits, and otherwise solves a linear program with SciPy.** Results under limits are never valued on outcomes | In the trial, the whole-number version took 166 seconds for 64,000 customers; a linear program of the same shape took 4 and gave whole numbers. Tied scores make the solver's choice of customers depend on the machine | PuLP or OR-Tools (new dependencies); greedy (lost 1.2% with limits) | Accepted |
-| D123 | **The simulator covers budgets from 5% to 60% at both discounts,** for the judged policy, and must reproduce the values in `evaluation.json` | It answers "if the budget doubles" with measured values (D117), and the known points prove the set-up | Use the scores as expected profit (L13) | Proposed, owner approves |
+| D123 | **The simulator covers budgets from 5% to 60% at both discounts,** for the judged policy, and must reproduce the values in `evaluation.json` | It answers "if the budget doubles" with measured values (D117), and the known points prove the set-up | Use the scores as expected profit (L13) | Accepted (owner, 23 Dec 2026) |
 | D124 | **`make policy` runs once** and saves `reports/decision_policy.json`; the report is built from that file | Same reason as D108 | Rebuild freely | Accepted |
 | D125 | **The report uses numbers and intervals only,** and its first line says that the policy failed its test (extends D111) | A descriptive analysis on used data can't support words like "better" | D80's wording | Accepted |
 | D126 | **No customer list is produced in Phase 7.** Phase 8 does that, with D117's warning on every list | The production list needs the final model and the control group, which don't exist yet | An example list now | Accepted |
+
+## V. Pull request 8 final review ([`docs/07a_manager_review_pr8.md`](07a_manager_review_pr8.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D127 | **Pull request 8 is accepted; Phase 7 closes when it is merged,** once CI is green | Every condition in the Phase 7 brief is met | — | Accepted |
+| D128 | **How Phase 7 is quoted:** "no evidence that choosing the email per customer helps" (−$0.006 per customer [−$0.026, +$0.012]), and the share really emailed at each budget. Values by budget are never quoted as findings (applies D116) | Some budget rows have intervals below zero, but they are a few of many comparisons on data already judged on | Quote the budget rows | Accepted |
+| D129 | **Phase 8 shows no money per customer.** The targeting list holds the decision, the email and the rank. The "what if" API answers only from the measured budgets in `decision_policy.json`, with intervals and the verdict, and never fills in between them | The completion plan promised an expected value per customer, which the scores can't support (L13, D117) | Show scores as expected profit; interpolate between budgets | Accepted |
