@@ -1,7 +1,7 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -63,6 +63,15 @@ judge: data  ## The judging run -> reports/evaluation.json. ONCE, and only after
 
 evaluation:  ## The report and charts from the judge's saved numbers -> reports/evaluation.md
 	$(PY) scripts/evaluation.py
+
+policy-rehearsal: data  ## Rehearse the decision layer on shuffled outcomes and invented scores -> outputs/rehearsal/
+	$(PY) scripts/policy_rehearsal.py
+
+policy: data  ## The decision layer's run -> reports/decision_policy.json. ONCE (ADR 0005, D124)
+	$(PY) scripts/policy.py
+
+policy-report:  ## The report from the decision layer's saved numbers -> reports/decision_policy.md
+	$(PY) scripts/policy_report.py
 
 clean:  ## Remove caches and build outputs
 	rm -rf build dist .pytest_cache .ruff_cache .coverage htmlcov
