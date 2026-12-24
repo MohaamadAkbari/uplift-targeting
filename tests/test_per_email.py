@@ -82,6 +82,29 @@ def test_a_fit_never_receives_its_own_folds_outcomes(df, folds, monkeypatch):
         assert (np.isnan(y) == (folds == i // 3)).all()
 
 
+@pytest.fixture(scope="module")
+def uneven(df):
+    """The same campaign with half of the men's group missing, so the three shares differ."""
+    mens = np.flatnonzero(df["arm"] == EMAILS[0])
+    return df.drop(index=df.index[mens[::2]]).reset_index(drop=True)
+
+
+def test_uneven_arms_get_their_own_weights(uneven):
+    ipw = pseudo_outcomes(uneven, np.zeros((len(uneven), 3)), ECON)["IPW"]
+    profit, arm = outcomes(uneven, ECON)["profit"], uneven["arm"].to_numpy()
+    for column, email in enumerate(EMAILS):
+        expected = profit[arm == email].mean() - profit[arm == CONTROL].mean()
+        assert ipw[:, column].mean() == pytest.approx(expected, abs=1e-12)
+
+
+def test_the_bootstrap_gets_the_three_arms_in_the_briefs_order(df, folds, fitted, monkeypatch):
+    real, seen = per_email.paired_bootstrap, []
+    monkeypatch.setattr(per_email, "paired_bootstrap", lambda *a, **k: seen.append(k["groups"]) or real(*a, **k))
+    value_per_email(df, folds, fitted, np.zeros(len(df)), ECON, n_boot=2)
+    for groups in seen:
+        assert [set(df["arm"].to_numpy()[g]) for g in groups] == [{CONTROL}, {EMAILS[0]}, {EMAILS[1]}]
+
+
 def test_ipw_for_everyone_is_the_difference_in_means(df, fitted):
     ipw = pseudo_outcomes(df, fitted.mu, ECON)["IPW"]
     profit, arm = outcomes(df, ECON)["profit"], df["arm"].to_numpy()
@@ -163,9 +186,10 @@ def test_choosing_helps_when_each_email_works_on_its_own_group(planted):
     assert bad["AIPW"]["differences"]["same_random"][2] < 0
 
 
-def test_the_shuffle_test_sees_groups_that_differ(df):
-    honest = emails_look_alike(df, n_permutations=100)
-    assert honest.passed and 0 < honest.p_value <= 1
+def test_the_shuffle_test_sees_groups_that_differ():
+    from conftest import make_campaign
+
+    df = make_campaign(3_000)
     # Give the men's email mostly to recent customers, with the group sizes unchanged
     faulty = df.copy()
     emailed = np.flatnonzero(df["emailed"])

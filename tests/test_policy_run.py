@@ -13,7 +13,7 @@ import pytest
 from conftest import commit, git
 
 from uplift_targeting.config import load_economics
-from uplift_targeting.data.folds import outer_folds
+from uplift_targeting.data.folds import FoldError, outer_folds
 from uplift_targeting.evaluate import judge
 from uplift_targeting.evaluate.judge import JudgeError
 from uplift_targeting.evaluate.judge_guard import FreezeError, LeakError, RerunError
@@ -145,6 +145,25 @@ class TestRefused:
         with pytest.raises(LeakError):
             go(repo, df)
 
+    def test_a_held_out_row_in_a_no_discount_fit(self, repo, df, monkeypatch):
+        real = run.fit_no_discount
+
+        def leaky(*args):
+            result = real(*args)
+            result.logs[4]["indices"]["refit"].append(result.logs[4]["scored"][0])
+            return result
+
+        monkeypatch.setattr(run, "fit_no_discount", leaky)
+        with pytest.raises(LeakError, match="fold 4"):
+            go(repo, df)
+
+    def test_data_whose_folds_are_not_the_frozen_ones(self, repo, df):
+        changed = df.copy()
+        buyer, other = np.flatnonzero(df["conversion"] == 1)[0], np.flatnonzero(df["conversion"] == 0)[0]
+        changed.loc[changed.index[[buyer, other]], "conversion"] = [0, 1]
+        with pytest.raises(FoldError):
+            go(repo, changed)
+
     def test_data_that_does_not_give_the_judges_numbers(self, repo, df):
         with pytest.raises(SimulatorError):
             go(repo, df.assign(spend=2 * df["spend"]))
@@ -194,6 +213,21 @@ class TestOnce:
         git(repo, "reset", "-q", "--hard", before)
         go(repo, df)
         assert (repo / run.RESULTS).exists()
+
+    @pytest.mark.parametrize("committed", [False, True])
+    def test_code_that_changes_during_the_run_stops_it(self, repo, df, monkeypatch, committed):
+        real = run.measure_decisions
+
+        def edit(*args, **kwargs):
+            (repo / "src" / "code.py").write_text("version = 2\n")
+            if committed:
+                commit(repo, "an edit during the run")
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(run, "measure_decisions", edit)
+        with pytest.raises((FreezeError, JudgeError)):
+            go(repo, df)
+        assert not (repo / run.RESULTS).exists()
 
 
 # --- the rehearsal ----------------------------------------------------------------------------------------------------

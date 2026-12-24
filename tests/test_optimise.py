@@ -73,6 +73,16 @@ def test_nobody_at_or_below_zero_is_emailed():
     assert rank_policy(scores, 1.0).tolist() == solve(scores, 3).tolist() == [NO_EMAIL] * 3
 
 
+def test_the_solver_is_never_offered_an_email_at_or_below_zero(monkeypatch):
+    from uplift_targeting.policy import optimise
+
+    real, offered = optimise.linprog, []
+    monkeypatch.setattr(optimise, "linprog", lambda c, **k: offered.append(-c) or real(c, **k))
+    scores = invented(200, 5, tied=True)
+    solve(scores, 50)
+    assert (scores == 0).any() and (offered[0] > 0).all() and offered[0].size == (scores > 0).sum()
+
+
 def test_greedy_can_lose_to_the_solver():
     """Customer 0 takes the only men's email, although customer 1 has no use for a women's."""
     scores = np.array([[10.0, 9.0], [9.0, -1.0]])

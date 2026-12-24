@@ -274,6 +274,15 @@ def test_each_group_is_resampled_on_its_own():
     assert values["all"].high - values["all"].low > 0.1
 
 
+def test_the_groups_do_not_share_a_random_stream():
+    """Three mirrored groups: on one shared stream, every resample would cancel out exactly."""
+    x = np.random.default_rng(0).normal(0, 1, 100)
+    gamma = np.concatenate([x, x, -2 * x])
+    groups = [np.arange(100) + 100 * g for g in range(3)]
+    values, _ = paired_bootstrap(gamma, {"all": np.ones(300)}, None, n_boot=100, groups=groups)
+    assert values["all"].high - values["all"].low > 0.1
+
+
 @pytest.mark.parametrize("groups", [[[0, 1], [1, 2, 3]], [[0, 1], [2]], [[0, 1, 2, 3], []]])
 def test_groups_must_hold_every_customer_once(groups):
     with pytest.raises(ValueError, match="group"):

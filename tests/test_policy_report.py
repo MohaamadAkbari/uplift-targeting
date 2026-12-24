@@ -98,6 +98,45 @@ def test_every_budget_is_shown_with_the_share_really_emailed(numbers):
     assert "the share emailed goes from 30.0% to 40.4%" in text
 
 
+def test_every_number_is_in_its_own_place(numbers):
+    """Give every cell a number of its own, then find each one in the right row and column."""
+    count = iter(range(1, 1000))
+
+    def fresh():
+        n = next(count) / 1000
+        return [n, n - 1, n + 1]
+
+    for table in numbers["simulator"].values():
+        table["budgets"] = {b: {"share_emailed": 0.1, "uplift": fresh(), "random": fresh()} for b in table["budgets"]}
+        table["steps"] = {step: fresh() for step in table["steps"]}
+    for estimator in ("AIPW", "IPW"):
+        block = numbers["per_email"][estimator]
+        numbers["per_email"][estimator] = {part: {name: fresh() for name in block[part]} for part in block}
+
+    text = build(numbers)
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in text.splitlines() if line[:1] == "|"]
+
+    def cell(row, column):
+        (found,) = [r[column].split(" [")[0] for r in rows if r[0].strip("*").startswith(row) and "[" in r[column]]
+        return float(found)
+
+    main, none = numbers["simulator"]["10%"], numbers["simulator"]["0%"]
+    for budget in main["budgets"]:
+        columns = [main["budgets"][budget][k][0] for k in ("uplift", "random")]
+        columns += [none["budgets"][budget][k][0] for k in ("uplift", "random")]
+        found = [r for r in rows if r[0] == budget][0]
+        assert [float(found[i].split(" [")[0]) for i in (2, 3, 5, 6)] == columns
+    assert [cell("25% to 30%", 1), cell("25% to 30%", 2)] == [t["steps"]["25% to 30%"][0] for t in (main, none)]
+    for table in (main, none):
+        assert f"the value changes by {table['steps']['30% to 60%'][0]:+.4f} [" in text
+    for column, estimator in ((1, "AIPW"), (2, "IPW")):
+        block = numbers["per_email"][estimator]
+        assert cell("Choice:", column) == block["values"]["choice"][0]
+        assert cell("Same customers, all men's", column) == block["values"]["same_mens"][0]
+        assert cell("Choice − same customers, random email", column) == block["differences"]["same_random"][0]
+        assert cell("Choice − the judged policy", column) == block["differences"]["judged_random"][0]
+
+
 def test_the_main_comparison_comes_first_and_mens_for_all_carries_its_warning(numbers):
     text = build(numbers)
     rows = [line for line in text.splitlines() if line.startswith("| Choice −") or line.startswith("| **Choice −")]
@@ -109,7 +148,7 @@ def test_the_main_comparison_comes_first_and_mens_for_all_carries_its_warning(nu
 def test_the_optimiser_is_shown_as_shares_of_the_score_never_as_money(numbers):
     text = build(numbers)
     section = text.split("## The optimiser")[1]
-    assert "5.0%" in section and "1.2%" in section  # what the limits cost, and what greedy misses
+    assert "gives up 5.0% of" in section and "misses another 1.2% that" in section
     assert "$" not in section and "USD" not in section and " 4,000" not in section
 
 
