@@ -188,6 +188,7 @@ def paired_bootstrap(
     seed: int = 0,
     level: float = 0.95,
     batch: int = 50,
+    groups: Sequence[np.ndarray] | None = None,
 ) -> tuple[dict[str, Interval], dict[tuple[str, str], Interval]]:
     """Intervals for every policy's value and for each difference (a - b), on the same resamples.
 
@@ -195,22 +196,30 @@ def paired_bootstrap(
     stay fixed. Decisions and Gamma are fixed: nothing is refit or re-ranked, and both policies of a comparison see
     the same resampled customers. A resample is drawn as multinomial counts, which is the same distribution as
     drawing customers with replacement and keeps memory small. The result is the same for any batch size.
+
+    groups: optionally, the row numbers of each group to resample on its own, instead of the two that `treated` gives.
+        The per-email analysis has three: no email, men's and women's (D57).
     """
     gamma = np.asarray(gamma, dtype=float)
-    t = _as_treatment(treated).astype(bool)
+    if groups is None:
+        t = _as_treatment(treated).astype(bool)
+        if t.size != gamma.size:
+            raise ValueError("policies, gamma and treated must have one entry per customer")
+        groups = [np.flatnonzero(~t), np.flatnonzero(t)]
+    elif not all(len(g) for g in groups) or not np.array_equal(np.sort(np.concatenate(groups)), np.arange(gamma.size)):
+        raise ValueError("the groups must hold every customer exactly once, and none may be empty")
     names = list(policies)
     for a, b in comparisons:
         if a not in policies or b not in policies:
             raise KeyError(f"unknown policy in comparison {(a, b)}")
     contrib = np.vstack([np.asarray(policies[p], dtype=float) * gamma for p in names])  # (P, n)
-    if contrib.shape[1] != gamma.size or t.size != gamma.size:
+    if contrib.shape[1] != gamma.size:
         raise ValueError("policies, gamma and treated must have one entry per customer")
     n = gamma.size
-    arms = [np.flatnonzero(~t), np.flatnonzero(t)]
-    streams = [np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(len(arms))]
+    streams = [np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(len(groups))]
 
     draws = np.zeros((n_boot, len(names)))
-    for arm, rng in zip(arms, streams, strict=True):
+    for arm, rng in zip(groups, streams, strict=True):
         c = contrib[:, arm]
         probs = np.full(arm.size, 1.0 / arm.size)
         for start in range(0, n_boot, batch):

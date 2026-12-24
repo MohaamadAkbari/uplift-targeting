@@ -246,3 +246,35 @@ def test_email_everyone_reproduces_the_preliminary_check():
         assert round(policy_value(everyone, ipw_pseudo(profit, t, e)), 3) == expected
     conv = policy_value(everyone, ipw_pseudo(df["conversion"].to_numpy(), t, e))
     assert round(100 * conv, 2) == 0.50
+
+
+# --- the bootstrap with more than two groups (D57) --------------------------------------------------------------
+
+
+def test_naming_the_two_groups_changes_nothing():
+    _, t, y, *_ = simulate(3_000)
+    gamma = ipw_pseudo(y, t, propensity(t))
+    policies = {"all": np.ones(3_000), "half": np.arange(3_000) % 2}
+    pairs = [("all", "half")]
+    groups = [np.flatnonzero(t == 0), np.flatnonzero(t == 1)]
+    old = paired_bootstrap(gamma, policies, t, pairs, n_boot=50)
+    assert paired_bootstrap(gamma, policies, None, pairs, n_boot=50, groups=groups) == old
+
+
+def test_each_group_is_resampled_on_its_own():
+    """With one value per group and fixed group sizes, no resample can change the mean."""
+    label = np.repeat([0, 1, 2], [50, 80, 70])
+    gamma = np.array([1.0, -4.0, 9.0])[label]
+    policies = {"all": np.ones(200)}
+    three = [np.flatnonzero(label == g) for g in range(3)]
+    values, _ = paired_bootstrap(gamma, policies, None, n_boot=100, groups=three)
+    assert values["all"].high - values["all"].low < 1e-12
+    two = [three[0], np.concatenate(three[1:])]
+    values, _ = paired_bootstrap(gamma, policies, None, n_boot=100, groups=two)
+    assert values["all"].high - values["all"].low > 0.1
+
+
+@pytest.mark.parametrize("groups", [[[0, 1], [1, 2, 3]], [[0, 1], [2]], [[0, 1, 2, 3], []]])
+def test_groups_must_hold_every_customer_once(groups):
+    with pytest.raises(ValueError, match="group"):
+        paired_bootstrap(np.ones(4), {"all": np.ones(4)}, None, n_boot=5, groups=[np.array(g, int) for g in groups])
