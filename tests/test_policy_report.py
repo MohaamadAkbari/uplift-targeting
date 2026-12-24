@@ -189,7 +189,10 @@ def test_the_report_never_values_a_policy():
         assert name not in source
 
 
-def test_the_script_starts():
-    done = subprocess.run([sys.executable, str(ROOT / "scripts/policy_report.py")], capture_output=True, text=True)
-    if not (ROOT / run.RESULTS).exists():
-        assert done.returncode != 0 and "make policy" in done.stderr
+def test_the_script_asks_for_the_result_first(tmp_path):
+    """Run a copy in an empty folder: in this repository, the script would rewrite the committed report."""
+    script = tmp_path / "scripts" / "policy_report.py"
+    script.parent.mkdir()
+    script.write_text((ROOT / "scripts" / "policy_report.py").read_text())
+    done = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+    assert done.returncode != 0 and "make policy" in done.stderr
