@@ -337,7 +337,10 @@ def test_the_report_never_judges():
         assert name not in source
 
 
-def test_the_script_starts_without_a_result():
-    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "evaluation.py")], capture_output=True, text=True)
-    if not (ROOT / judge.RESULTS).exists():
-        assert done.returncode != 0 and "make judge" in done.stderr
+def test_the_script_asks_for_the_result_first(tmp_path):
+    """Run a copy in an empty folder: in this repository, the script would rewrite the committed report."""
+    script = tmp_path / "scripts" / "evaluation.py"
+    script.parent.mkdir()
+    script.write_text((ROOT / "scripts" / "evaluation.py").read_text())
+    done = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+    assert done.returncode != 0 and "make judge" in done.stderr

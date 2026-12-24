@@ -15,71 +15,27 @@ import numpy as np
 import pandas as pd
 import pytest
 import yaml
+from conftest import commit, git
 
-from uplift_targeting.config import load_economics
-from uplift_targeting.data.folds import SEEDS, FoldError, fold_path, fold_sha256, outer_folds, save_folds
-from uplift_targeting.evaluate import baselines, judge
+from uplift_targeting.data.folds import SEEDS, FoldError, outer_folds
+from uplift_targeting.evaluate import judge
 from uplift_targeting.evaluate.experiments import ExperimentsError
 from uplift_targeting.evaluate.judge import JudgeError, main, run_judge
-from uplift_targeting.evaluate.judge_guard import FreezeError, LeakError, RerunError, record_freeze
+from uplift_targeting.evaluate.judge_guard import FreezeError, LeakError, RerunError
 from uplift_targeting.models import official
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def git(repo, *args):
-    done = subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
-    return done.stdout.strip()
-
-
-def commit(repo, message):
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", message)
-
-
-@pytest.fixture(scope="module")
-def df():
-    from conftest import make_buying_campaign
-
-    return make_buying_campaign(1_500)
-
-
-@pytest.fixture(scope="module")
-def template(tmp_path_factory, df):
-    """A repository as pull request 6 leaves it: frozen protocol, five seeds of scores, and the baselines report."""
-    root = tmp_path_factory.mktemp("judge") / "repo"
-    for folder in ("docs/decisions", "configs", "src", "reports"):
-        (root / folder).mkdir(parents=True)
-    (root / "src" / "code.py").write_text("version = 1\n")
-    (root / ".gitignore").write_text("/outputs/\n/data/\n")
-    (root / official.ADR).write_text("the protocol\n")
-    record_freeze(root / official.ADR, root / official.FREEZE)
-    folds = {seed: outer_folds(df, seed) for seed in SEEDS}
-    hashes = {seed: fold_sha256(values) for seed, values in folds.items()}
-    (root / official.FOLD_HASHES).write_text(yaml.safe_dump({"outer_folds_sha256": hashes}))
-    shutil.copy(ROOT / baselines.PRELIMINARY, root / baselines.PRELIMINARY)
-    git(root, "init", "-q")
-    git(root, "config", "user.email", "test@example.com")
-    git(root, "config", "user.name", "Test")
-    git(root, "config", "commit.gpgsign", "false")
-    commit(root, "start")
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(official, "check_package", lambda root: None)
-        official.run_official(root, load_data=lambda root: df, candidates=[("S", "G1")], jobs=1)
-        patch.setattr(baselines, "check_folds", lambda *a: None)  # it reads this repository's own hashes
-        results, logs = baselines.run_checked(df, load_economics(), root, root / "outputs" / "selection" / "response")
-    report = baselines.build_report(results, logs, (root / baselines.PRELIMINARY).read_text(), load_economics())
-    (root / judge.BASELINES).write_text(report)
-    for seed in SEEDS:
-        save_folds(folds[seed], fold_path(seed, root / "outputs"))
-    commit(root, "phase 5")
-    return root
+@pytest.fixture(scope="session")
+def df(buying_campaign):
+    return buying_campaign
 
 
 @pytest.fixture
-def repo(template, tmp_path, monkeypatch):
+def repo(scored_repo, tmp_path, monkeypatch):
     root = tmp_path / "repo"
-    shutil.copytree(template, root)
+    shutil.copytree(scored_repo, root)
     monkeypatch.setattr(judge, "check_package", lambda root: None)
     return root
 
