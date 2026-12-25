@@ -38,9 +38,14 @@ dev = [
     "jupyter",
     "nbconvert>=7",
     "ipykernel",
+    "httpx>=0.27",  # the API tests' client
 ]
 uplift = [
     "econml==0.17.1",  # the causal forest; pinned, because its default settings are part of the result (D89, D90)
+]
+serve = [
+    "fastapi>=0.115",  # the what-if API (Phase 8)
+    "uvicorn>=0.30",
 ]
 
 [project.urls]

@@ -1,0 +1,35 @@
+# What made the final model, and its SHA-256 (D133, D136). Written by `make final-model`: never edit it.
+model_sha256: 67d33cfa8cfd4519a28453afc9b544559930b9bfde87ade4db4165e32eaec2d3
+learner: S
+grid_row: G4
+seed: 0
+commit: 30a5120ac5e93a134712a7fd28b14f39ec9bb24d
+data_sha256: bab6578f60db5d792f1c2372c502f029152a5249cf5ea84390f3b7f885d7234f
+customers: 64000
+columns:
+- recency
+- history
+- mens
+- womens
+- newbie
+- zip_code_Rural
+- zip_code_Surburban
+- zip_code_Urban
+- channel_Multichannel
+- channel_Phone
+- channel_Web
+- emailed
+economics:
+  currency: USD
+  margin_rate: 0.3
+  discount_rate: 0.1
+  cost_per_contact: 0.1
+machine: Darwin arm64
+versions:
+  python: 3.14.6
+  lightgbm: 4.7.0
+  numpy: 2.5.5
+  pandas: 3.1.2
+  pyarrow: 26.0.1
+  scikit-learn: 1.9.1
+  scipy: 1.18.1
