@@ -1,7 +1,7 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -75,6 +75,13 @@ policy-report:  ## The report from the decision layer's saved numbers -> reports
 
 final-model: data  ## The production model -> models/, configs/final_model.yaml (after the rehearsal matches; D133)
 	$(PY) scripts/final_model.py
+
+campaign-rehearsal: data  ## Rehearse a campaign on shuffled outcomes -> outputs/rehearsal/campaign/
+	$(PY) scripts/campaign_rehearsal.py
+
+campaign: data  ## One campaign's targeting list -> outputs/campaigns/ID/ (make campaign ID=demo-001)
+	@test -n "$(ID)" || { echo "Give the campaign an ID: make campaign ID=demo-001"; exit 1; }
+	$(PY) scripts/campaign.py "$(ID)"
 
 clean:  ## Remove caches and build outputs
 	rm -rf build dist .pytest_cache .ruff_cache .coverage htmlcov
