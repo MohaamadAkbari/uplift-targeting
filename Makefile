@@ -1,16 +1,16 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal api
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
-install:  ## Install the package and dev tools, without EconML (editable)
-	$(PY) -m pip install -e ".[dev]"
+install:  ## Install the package, dev tools and the API, without EconML (editable)
+	$(PY) -m pip install -e ".[dev,serve]"
 
-install-uplift:  ## Install the package, dev tools and EconML, the same as CI (D89)
-	$(PY) -m pip install -e ".[dev,uplift]"
+install-uplift:  ## Install the package, dev tools, the API and EconML, the same as CI (D89)
+	$(PY) -m pip install -e ".[dev,uplift,serve]"
 
 hooks:  ## Install the git pre-commit hooks
 	$(PY) -m pre_commit install
@@ -82,6 +82,9 @@ campaign-rehearsal: data  ## Rehearse a campaign on shuffled outcomes -> outputs
 campaign: data  ## One campaign's targeting list -> outputs/campaigns/ID/ (make campaign ID=demo-001)
 	@test -n "$(ID)" || { echo "Give the campaign an ID: make campaign ID=demo-001"; exit 1; }
 	$(PY) scripts/campaign.py "$(ID)"
+
+api:  ## The what-if API on http://127.0.0.1:8000 (Ctrl-C stops it)
+	$(PY) -m uvicorn --factory uplift_targeting.serve.api:create_app --host 127.0.0.1 --port 8000
 
 clean:  ## Remove caches and build outputs
 	rm -rf build dist .pytest_cache .ruff_cache .coverage htmlcov
