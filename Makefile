@@ -1,7 +1,7 @@
 PY ?= python
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal api
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal api image image-smoke
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -85,6 +85,12 @@ campaign: data  ## One campaign's targeting list -> outputs/campaigns/ID/ (make 
 
 api:  ## The what-if API on http://127.0.0.1:8000 (Ctrl-C stops it)
 	$(PY) -m uvicorn --factory uplift_targeting.serve.api:create_app --host 127.0.0.1 --port 8000
+
+image:  ## Build the container for the API and the batch job (needs Docker)
+	COMMIT=$$(git rev-parse HEAD) docker compose build
+
+image-smoke:  ## Build the image and try it on invented customers, the same as CI (needs Docker, and port 8000 free)
+	$(PY) tests/image_smoke.py
 
 clean:  ## Remove caches and build outputs
 	rm -rf build dist .pytest_cache .ruff_cache .coverage htmlcov

@@ -1,0 +1,39 @@
+# `docker compose up` starts the API and writes one campaign. Without a model or data, the batch job says what is missing
+# and stops, and the API keeps running.
+#
+#   CAMPAIGN_ID=demo-002 docker compose run --rm batch     one more campaign
+#   OUTPUTS_DIR=/tmp/other docker compose run --rm batch   the same campaign, into another folder
+
+name: uplift-targeting
+
+services:
+  api:
+    build:
+      context: .
+      args:
+        COMMIT: ${COMMIT:-unknown}
+    image: uplift-targeting
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  batch:
+    image: uplift-targeting
+    pull_policy: never  # it is the image built for the API
+    command: ["python", "scripts/campaign.py", "${CAMPAIGN_ID:-demo-001}"]
+    # On Linux, set RUN_AS="$(id -u):$(id -g)" so that the job can write to your folder
+    user: ${RUN_AS:-1000:1000}
+    read_only: true
+    tmpfs: [/tmp]
+    network_mode: none
+    volumes:
+      - ${DATA_DIR:-./data}:/app/data:ro
+      - ${MODELS_DIR:-./models}:/app/models:ro
+      - ${OUTPUTS_DIR:-./outputs}:/app/outputs

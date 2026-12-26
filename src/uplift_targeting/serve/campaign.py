@@ -48,6 +48,7 @@ from uplift_targeting.serve.final_model import (
     MANIFEST,
     MODEL,
     MODEL_ECONOMICS,
+    FinalModelError,
     library_versions,
     load_final_model,
 )
@@ -115,6 +116,11 @@ def read_hillstrom_customers(path: str | Path) -> pd.DataFrame:
     return frame.assign(customer_id=np.arange(len(frame)))
 
 
+def read_customers(path: str | Path) -> pd.DataFrame:
+    """Customers from a CSV file with a customer_id and the seven features. IDs stay text, so 007 isn't 7."""
+    return pd.read_csv(path, usecols=["customer_id", *FEATURES], dtype={"customer_id": str})
+
+
 def _customers_sha256(ids: Sequence[str], X: pd.DataFrame) -> str:
     """The same for the same customers in any order."""
     order = sorted(range(len(ids)), key=ids.__getitem__)
@@ -134,7 +140,9 @@ def _judged(root: Path) -> str:
 
 
 def _commit(root: Path) -> str:
-    """The code that ran. A container has no repository, so its image says which commit it was built from."""
+    """The code that ran. A container has no repository and no git, so its image says which commit it was built from."""
+    if shutil.which("git") is None:
+        return os.environ.get("UPLIFT_COMMIT", "unknown")
     found = _git(root, "rev-parse", "HEAD")
     if found.returncode != 0:
         return os.environ.get("UPLIFT_COMMIT", "unknown")
@@ -260,7 +268,19 @@ def run_campaign(
 
 
 def main(arguments: Sequence[str] | None = None, *, root: Path) -> None:
-    parser = argparse.ArgumentParser(description="Write one campaign's targeting list (Hillstrom's customers).")
+    parser = argparse.ArgumentParser(description="Write one campaign's targeting list.")
     parser.add_argument("campaign_id", help="a new name for each campaign, such as demo-001")
+    parser.add_argument("--customers", type=Path, help="a CSV file of customers (default: Hillstrom's)")
     options = parser.parse_args(arguments)
-    run_campaign(root, read_hillstrom_customers(Path(root) / "data" / "raw" / FILENAME), options.campaign_id)
+    root = Path(root)
+    hillstrom = root / "data" / "raw" / FILENAME
+    needed = {root / MODEL: "make final-model", root / MANIFEST: "make final-model"}
+    needed[options.customers or hillstrom] = "check the path" if options.customers else "make data"
+    missing = [f"- {path}: {what}" for path, what in needed.items() if not path.exists()]
+    if missing:
+        raise SystemExit("The batch job isn't ready. Missing:\n" + "\n".join(missing))
+    try:
+        customers = read_customers(options.customers) if options.customers else read_hillstrom_customers(hillstrom)
+        run_campaign(root, customers, options.campaign_id)
+    except (CampaignError, FinalModelError, ValueError, PermissionError) as error:
+        raise SystemExit(f"No campaign was written. {error}") from error

@@ -345,3 +345,36 @@ def test_the_rehearsal_matches_the_brief(tmp_path):
 
     shutil.copytree(ROOT / "reports", tmp_path / "reports")
     assert campaign_rehearsal.rehearse(tmp_path, load_data=lambda root: load_data(ROOT)) == []
+
+
+# --- the command ------------------------------------------------------------------------------------------------------
+
+
+def test_it_works_where_there_is_no_git(root, customers, monkeypatch):
+    """A slim image has no git at all, so asking for the commit must not stop the job."""
+    monkeypatch.setenv("PATH", "/nowhere")
+    monkeypatch.setenv("UPLIFT_COMMIT", "from-the-image")
+    folder = run_campaign(root, customers, "demo")
+    assert json.loads((folder / RUN).read_text())["commit"] == "from-the-image"
+
+
+def test_the_command_reads_a_file_of_customers(root, customers, tmp_path):
+    numbered = customers.assign(customer_id=[f"{i:05d}" for i in range(len(customers))])  # zeros in front must stay
+    numbered.to_csv(tmp_path / "new.csv", index=False)
+    campaign.main(["demo", "--customers", str(tmp_path / "new.csv")], root=root)
+    written = pd.read_parquet(root / CAMPAIGNS / "demo" / ASSIGNMENTS)
+    assert set(written["customer_id"]) == set(numbered["customer_id"])
+
+
+def test_a_fresh_clone_is_told_everything_that_is_missing(tmp_path):
+    with pytest.raises(SystemExit) as stop:
+        campaign.main(["demo"], root=tmp_path)
+    message = str(stop.value)
+    assert "make final-model" in message and "make data" in message
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_refusal_is_one_message_and_not_a_traceback(root, customers, tmp_path):
+    customers.to_csv(tmp_path / "new.csv", index=False)
+    with pytest.raises(SystemExit, match="campaign ID"):
+        campaign.main(["../x", "--customers", str(tmp_path / "new.csv")], root=root)
