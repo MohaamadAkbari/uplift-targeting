@@ -27,6 +27,19 @@ from uplift_targeting.serve.final_model import MANIFEST, MODEL, fit_final, save_
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT_MB = 1_000
+# The files in the image, counted from inside. Docker's own number depends on its version: newer ones add the compressed
+# download to the unpacked files, so the same image can look a third larger
+SIZE = """
+import os
+sizes = {}
+for folder, folders, files in os.walk("/"):
+    if folder == "/":
+        folders[:] = [name for name in folders if name not in ("proc", "sys", "dev")]
+    for name in files:
+        found = os.lstat(os.path.join(folder, name))
+        sizes[found.st_dev, found.st_ino] = found.st_blocks * 512
+print(sum(sizes.values()))
+"""
 
 
 def run(*command, env=None, check=True):
@@ -117,9 +130,9 @@ def check_contents():
     look = "import os; print(os.getuid()); print([p for d in ('data', 'models', 'outputs') for p in os.listdir(d)])"
     inside = run("docker", "run", "--rm", "uplift-targeting", "python", "-c", look).stdout.split("\n")
     assert inside[0] != "0" and inside[1] == "[]", inside
-    size = int(run("docker", "image", "inspect", "-f", "{{.Size}}", "uplift-targeting").stdout) / 1e6
-    assert size < LIMIT_MB, f"the image is {size:,.0f} MB"
-    print(f"4. The image runs as user {inside[0]}, holds no data and no model, and takes {size:,.0f} MB")
+    size = int(run("docker", "run", "--rm", "--user", "0", "uplift-targeting", "python", "-c", SIZE).stdout) / 1e6
+    assert 100 < size < LIMIT_MB, f"the image holds {size:,.0f} MB of files, and the limit is {LIMIT_MB:,} MB"
+    print(f"4. The image runs as user {inside[0]}, holds no data and no model, and has {size:,.0f} MB of files")
 
 
 def main():
