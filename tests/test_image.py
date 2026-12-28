@@ -31,6 +31,13 @@ def test_it_doesnt_run_as_root():
     assert users and users[-1] not in ("root", "0")
 
 
+def test_files_that_only_the_owner_can_read_still_work_in_the_image():
+    """COPY keeps each file's permissions, and git doesn't record them, so a private file on one computer would stop
+    the image there and nowhere else. The permissions are opened after the last COPY and before the user changes."""
+    opened = DOCKERFILE.index("chmod -R a+rX /app")
+    assert DOCKERFILE.rindex("\nCOPY ") < opened < DOCKERFILE.index("\nUSER ")
+
+
 def test_only_listed_files_can_enter_the_image():
     assert IGNORE[0] == "*"
     allowed = {line[1:] for line in IGNORE if line.startswith("!")}

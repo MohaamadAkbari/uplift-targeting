@@ -17,7 +17,9 @@ COPY src src
 COPY configs configs
 COPY scripts/campaign.py scripts/
 COPY reports/decision_policy.json reports/evaluation.json reports/
-RUN pip install --no-cache-dir --no-deps -e . && mkdir -p data models outputs && chown 1000:1000 outputs
+# COPY keeps each file's permissions, so a file that only its owner can read must be opened to the image's user
+RUN pip install --no-cache-dir --no-deps -e . && mkdir -p data models outputs && chown 1000:1000 outputs \
+    && chmod -R a+rX /app
 
 # There is no git in the image, so the commit is written in when it is built
 ARG COMMIT=unknown
