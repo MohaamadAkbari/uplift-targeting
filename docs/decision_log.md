@@ -306,3 +306,12 @@ All set before the final model was fitted on real outcomes. The manager's trial 
 | D136 | **The model file isn't committed; its SHA-256, settings and versions are,** in `configs/final_model.yaml`. The job refuses a model or economics that don't match | It is rebuilt in seconds, and the repo holds no model files. The hash ties a list to its model (as D94) | Commit the model; an MLflow registry | Accepted |
 | D137 | **The API describes the judged policy, not the final model's list,** and says so in every answer | Its numbers come from the cross-fitted models; the final model has never been judged | Leave the difference to the documents | Accepted |
 | D138 | **A campaign is written once.** The same ID with the same inputs gives identical files; with different inputs, the job refuses | Two lists under one ID would make the campaign's result unreadable | Overwrite; add a timestamp to each run | Accepted |
+
+## X. Pull request 9 final review ([`docs/08a_manager_review_pr9.md`](08a_manager_review_pr9.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D139 | **Pull request 9 is accepted; Phase 8 closes when it is merged,** once CI is green | Every condition in the Phase 8 brief is met | — | Accepted |
+| D140 | **The control group is never redrawn,** even when a count looks unlucky | In `demo-001`, 1,808 control customers would have been emailed, against about 1,896 expected: about a 2% chance. Redrawing until it looks right would mean choosing the group by its scores | A new salt | Accepted |
+| D141 | **The image's size is the files inside it, at most 1,000 MB** (832 MB now) | Newer Docker versions add the compressed download to the unpacked files, so their figure depends on the version | Docker's own figure; a higher limit | Accepted |
+| D142 | **Pull request 10 starts by running CI's tests in parallel,** with a target under 8 minutes, and adds the base image to Dependabot | CI takes about 15 minutes, the limit in review 07a. The older tests take most of it. A pinned image gets no security updates by itself | Split the slow tests into their own job; accept the wait | Accepted |
