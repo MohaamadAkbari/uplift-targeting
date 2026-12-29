@@ -1,0 +1,13 @@
+# The monitoring rules, fixed before any scenario ran (D146-D151). Don't change a value to make an alert appear or go away.
+# src/uplift_targeting/monitor/rules.py loads this file and refuses unknown, missing or impossible values.
+
+window: 4                # campaigns pooled for the lift alert, and the fewest that profit is shown for (D146, D149)
+level: 0.95              # every interval
+size_limit: 0.001        # a group size less likely than this is a broken experiment (D147)
+drift_look: 0.10         # PSI from here: have a look (D148)
+drift_alert: 0.25        # PSI from here: alert (D148)
+drift_min_customers: 1000  # below this, PSI is mostly noise
+drift_floor: 0.0001      # an empty group counts as this share
+rehearsal_seed: 0        # step 4's rehearsal and scenarios (D151)
+rehearsal_draws: 20000
+scenario_seed: 9

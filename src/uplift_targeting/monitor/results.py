@@ -26,12 +26,12 @@ import pandas as pd
 from scipy.stats import binomtest
 
 from uplift_targeting.evaluate.judge_guard import file_sha256
+from uplift_targeting.monitor.rules import Rules, load_rules
 from uplift_targeting.serve.assign import MENS, WOMENS, check_ids
 from uplift_targeting.serve.campaign import ASSIGNMENTS, RUN, TARGETING_LIST
 
 COLUMNS = ("customer_id", "sent", "converted", "spend")
 PARSER = (pd.errors.ParserError, pd.errors.ParserWarning)
-SIZE_LIMIT = 0.001  # the control group is permanent, so a looser limit would raise the same false alarm every time
 
 
 class ResultsError(ValueError):
@@ -53,6 +53,7 @@ class CampaignResults:
     """One campaign and what followed. `customers()` is the only way to the outcomes."""
 
     campaign: str
+    run: dict  # run.json: the inputs and the economics
     counts: dict[str, int]
     problems: tuple[Problem, ...]
     _customers: pd.DataFrame
@@ -144,8 +145,12 @@ def _groups(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return control, listed, (frame["sent"] != "").to_numpy()
 
 
-def check_experiment(frame: pd.DataFrame, control_share: float) -> tuple[Problem, ...]:
-    """Everything that makes the comparison unfair, worst first. An empty tuple means that it can be read."""
+def check_experiment(frame: pd.DataFrame, control_share: float, limit: float) -> tuple[Problem, ...]:
+    """Everything that makes the comparison unfair, worst first. An empty tuple means that it can be read.
+
+    limit: a group size with a smaller p-value than this is a problem. The control group is permanent, so a loose limit
+    would raise the same false alarm every time.
+    """
     control, listed, sent = _groups(frame)
     would = control & frame["would_email"].to_numpy(dtype=bool)
     problems = []
@@ -158,13 +163,13 @@ def check_experiment(frame: pd.DataFrame, control_share: float) -> tuple[Problem
         ("comparison_size", "the control customers who would have been emailed", would.sum(), (would | listed).sum()),
     ):
         p = size_p_value(int(part), int(total), control_share) if total else 1.0
-        if p < SIZE_LIMIT:
+        if p < limit:
             detail = f"{words}: {part:,} of {total:,}, where {control_share:.0%} was planned (p = {p:.1g})"
             problems.append(Problem(name, detail))
     return tuple(problems)
 
 
-def read_campaign(folder: str | Path, results: str | Path) -> CampaignResults:
+def read_campaign(folder: str | Path, results: str | Path, rules: Rules | None = None) -> CampaignResults:
     """One campaign with its results: checked, matched customer by customer, and tested for a broken experiment."""
     plan, run = load_campaign(folder)
     found = read_results(results)
@@ -186,7 +191,10 @@ def read_campaign(folder: str | Path, results: str | Path) -> CampaignResults:
     }
     return CampaignResults(
         campaign=run["campaign"],
+        run=run,
         counts={name: int(count) for name, count in counts.items()},
-        problems=check_experiment(frame, run["inputs"]["economics"]["control_share"]),
+        problems=check_experiment(
+            frame, run["inputs"]["economics"]["control_share"], (rules or load_rules()).size_limit
+        ),
         _customers=frame,
     )

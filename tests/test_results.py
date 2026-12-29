@@ -19,9 +19,10 @@ from uplift_targeting.monitor.results import (
     read_results,
     size_p_value,
 )
+from uplift_targeting.monitor.rules import load_rules
 from uplift_targeting.serve.campaign import ASSIGNMENTS, RUN, TARGETING_LIST, decide
 
-SHARE = 0.10
+SHARE, LIMIT = 0.10, load_rules().size_limit
 ECON = load_economics()
 
 
@@ -279,7 +280,7 @@ def sized(control, would, eligible, emailed):
 
 def test_the_first_real_campaign_passes():
     """demo-001 has few control customers who would have been emailed (p = 0.013). That is chance, not a fault."""
-    assert check_experiment(sized(6_320, 1_808, 57_680, 17_304), SHARE) == ()
+    assert check_experiment(sized(6_320, 1_808, 57_680, 17_304), SHARE, LIMIT) == ()
 
 
 @pytest.mark.parametrize(
@@ -292,11 +293,11 @@ def test_the_first_real_campaign_passes():
     ],
 )
 def test_groups_of_the_wrong_size_are_caught(sizes, problem):
-    assert [found.name for found in check_experiment(sized(*sizes), SHARE)] == [problem]
+    assert [found.name for found in check_experiment(sized(*sizes), SHARE, LIMIT)] == [problem]
 
 
 def test_a_campaign_that_emails_nobody_has_no_comparison_to_check():
-    assert check_experiment(sized(100, 0, 900, 0), SHARE) == ()
+    assert check_experiment(sized(100, 0, 900, 0), SHARE, LIMIT) == ()
 
 
 def test_healthy_group_sizes_are_almost_never_called_broken():
@@ -304,5 +305,5 @@ def test_healthy_group_sizes_are_almost_never_called_broken():
     counts, times = np.unique(np.random.default_rng(0).binomial(64_000, SHARE, 20_000), return_counts=True)
     tails = (counts < 6_200) | (counts > 6_600)  # the others are nowhere near the limit
     rare = zip(counts[tails], times[tails], strict=True)
-    flagged = sum(n for c, n in rare if size_p_value(int(c), 64_000, SHARE) < 0.001)
+    flagged = sum(n for c, n in rare if size_p_value(int(c), 64_000, SHARE) < LIMIT)
     assert 0 < flagged / 20_000 < 0.002
