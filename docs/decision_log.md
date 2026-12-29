@@ -331,3 +331,14 @@ All set before any monitoring code was written. The manager's trial used invente
 | D149 | **Profit is reported and never alerted on,** pooled over all campaigns with its interval (applies D38) | One campaign can only detect about $0.24 per emailed customer | An alert on profit | Accepted |
 | D150 | **No alert changes anything by itself.** It names a page in the runbook, and a person decides | An automatic retrain could hide a broken send | Automatic retraining or pausing | Accepted |
 | D151 | **Rules, thresholds and seeds are fixed before the scenarios run.** A missed alert is reported as a miss | Tuning until every scenario passes would prove nothing | Choose seeds that show the alerts | Accepted |
+
+### During the build (steps 2 to 4)
+
+Agreed with the owner on 29 December 2026, before any scenario ran. The engineer's dry run of the scenarios used another seed
+(777), not the recorded one.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D152 | **"The last 4 campaigns" are the last 4 in the order they were first read,** kept in `outputs/readings/history.json`. Other results for a campaign already read need a written reason, which is kept | Campaigns carry no date, and adding one would change files that must be identical when rebuilt (D138) | A date in `run.json`; the files' own dates, which change when they are copied | Accepted (owner, 29 Dec 2026) |
+| D153 | **Profit is shown from 4 campaigns on** (completes D149) | With one campaign, its interval sits too high 11% of the time instead of 2.5%. With four, it covers the truth about 93% of the time instead of 95% | Show it from the first campaign with a warning | Accepted (owner, 29 Dec 2026) |
+| D154 | **A broken campaign gets no lift or profit, and later readings leave it out and say so. Emails that were never sent are counted and shown, but raise no alert** (completes D147) | One unfair comparison would spoil four readings. Unsent emails leave the comparison fair, because the list decides who is compared, but make the lift smaller | Count a broken campaign as one of the four; drop customers whose email failed, who may differ from the others | Accepted (owner, 29 Dec 2026) |
