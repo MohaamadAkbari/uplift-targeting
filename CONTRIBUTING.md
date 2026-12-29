@@ -7,7 +7,7 @@ python -m venv .venv && source .venv/bin/activate
 brew install libomp   # macOS only: LightGBM needs it
 make install-uplift   # the package, dev tools and EconML, editable
 make hooks     # pre-commit: ruff, formatting, whitespace, large-file and secret checks on every commit
-make check     # lint + tests, the same as CI
+make check     # lint + tests, the same as CI (make test WORKERS=0 runs the tests one by one)
 ```
 
 EconML is needed from Phase 5 on, by the causal forest and its tests. It keeps scikit-learn below 1.10. Its version is

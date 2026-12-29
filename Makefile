@@ -1,4 +1,6 @@
 PY ?= python
+# Test processes, one per core. To debug: make test WORKERS=0 runs the tests one by one
+WORKERS ?= logical
 
 .DEFAULT_GOAL := help
 .PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal api image image-smoke
@@ -23,8 +25,8 @@ format:  ## Fix lint issues and format the code
 	$(PY) -m ruff check --fix .
 	$(PY) -m ruff format .
 
-test:  ## Unit tests (no data needed)
-	$(PY) -m pytest -m "not slow"
+test:  ## Unit tests, in parallel (no data needed)
+	OMP_NUM_THREADS=1 $(PY) -m pytest -m "not slow" -n $(WORKERS) --dist worksteal
 
 coverage:  ## Unit tests with a coverage report
 	$(PY) -m pytest -m "not slow" --cov --cov-report=term-missing
