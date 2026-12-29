@@ -3,7 +3,7 @@ PY ?= python
 WORKERS ?= logical
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal monitor monitor-reference monitor-rehearsal monitor-scenarios api image image-smoke
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal monitor monitor-reference monitor-rehearsal monitor-scenarios monitor-report api image image-smoke
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -97,6 +97,9 @@ monitor-rehearsal:  ## Rehearse the lift rules on invented counts, against the P
 
 monitor-scenarios: data  ## Four invented stories -> reports/monitoring.json. ONCE, after the rehearsal matches (D151)
 	$(PY) scripts/monitor_scenarios.py
+
+monitor-report:  ## The report from the scenarios' saved numbers -> reports/monitoring.md
+	$(PY) scripts/monitor_report.py
 
 api:  ## The what-if API on http://127.0.0.1:8000 (Ctrl-C stops it)
 	$(PY) -m uvicorn --factory uplift_targeting.serve.api:create_app --host 127.0.0.1 --port 8000

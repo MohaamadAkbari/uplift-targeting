@@ -1,6 +1,6 @@
 # Model card: uplift targeting scores
 
-*Phase 8 · 28 December 2026 · Numbers from [reports/evaluation.md](../reports/evaluation.md)*
+*Phase 9 · 29 December 2026 · Numbers from [reports/evaluation.md](../reports/evaluation.md)*
 
 > **This model failed its test. Don't use it to choose customers for profit.** At a 30% budget its estimated
 > profit is $0.0195 per customer above a response model's, with a 95% interval of [−$0.0146, +$0.0560]: no evidence of a difference. It can't be
@@ -45,7 +45,7 @@ Judged once, on scores from models that never saw the customer. Profit in USD pe
 | Use | Suitable? |
 | --- | --- |
 | Showing how to build and judge an uplift system honestly | **Yes** |
-| Demonstrating the decision layer, API and monitoring in later phases | **Yes,** labelled as a policy that failed its test (D117) |
+| Demonstrating the decision layer, the API and the monitoring | **Yes,** labelled as a policy that failed its test (D117) |
 | Choosing real customers to email in order to earn profit | **No** |
 | Measuring the production model on Hillstrom's customers | **No** (L15). It has already seen their outcomes |
 | Reading a score as the profit expected from one customer | **No** (L13) |
@@ -62,6 +62,12 @@ The full list is in [limitations.md](limitations.md). These matter most here:
 - **Two weeks only** (L2). Unsubscribes and later purchases aren't seen.
 - **No untouched test set** (L5). The protection is a protocol frozen before any model ran, and a single judging run.
 - **No fairness audit** (L7). The data has no protected attributes, but location and channel could act as proxies.
+
+## Monitoring
+
+`make monitor` reads each campaign against its control group and checks for drift. It was tested on **invented outcomes only**
+([report](../reports/monitoring.md)), so it says nothing about this model's quality. What to do about an alert is in the
+[runbook](runbook.md).
 
 ## Before anyone uses something like this
 
