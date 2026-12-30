@@ -101,3 +101,4 @@ In S3, the monitor's own words: "632 of 6,320 control customers were emailed".
 - Nothing about real customers, or about whether the targeting policy is worth using. It failed its test.
 - Invented purchases don't depend on the customer's features, on earlier emails or on the season.
 - S2 changes who the customers are, and not how they react.
+- The send alert was added after this run (D156, D159), so no scenario tests it. Every email here was sent as planned, so it would have changed none of these readings.

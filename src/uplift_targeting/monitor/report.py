@@ -13,7 +13,7 @@ from uplift_targeting.config import Economics, load_economics
 from uplift_targeting.monitor import drift
 from uplift_targeting.monitor.rehearsal import CAMPAIGNS, CHANGE, REFERENCE
 from uplift_targeting.monitor.rules import Rules, load_rules
-from uplift_targeting.monitor.scenarios import BROKEN, LIFT_ALERT, REPORT, RESULTS, SCENARIOS
+from uplift_targeting.monitor.scenarios import BROKEN, DRIFT_ALERT, LIFT_ALERT, REPORT, RESULTS, SCENARIOS, SEND_ALERT
 
 FIRST_LINE = (
     "**Every outcome here is invented. This tests the monitors, not the policy, which failed its test.**"
@@ -50,7 +50,12 @@ def _first(readings: Sequence[Mapping], alert: str) -> int | None:
 def _happened(readings: Sequence[Mapping]) -> str:
     """What the monitor said, whatever was expected."""
     found = []
-    for kind, words in ((BROKEN, "Broken-experiment alert"), (LIFT_ALERT, "Lift alert"), ("drift", "Drift alert")):
+    for kind, words in (
+        (BROKEN, "Broken-experiment alert"),
+        (SEND_ALERT, "Send alert"),
+        (LIFT_ALERT, "Lift alert"),
+        (DRIFT_ALERT, "Drift alert"),
+    ):
         numbers = [str(reading["number"]) for reading in readings if kind in reading["alerts"]]
         if numbers:
             found.append(f"{words} at campaign{'s' if len(numbers) > 1 else ''} {', '.join(numbers)}")
@@ -186,6 +191,8 @@ def build_report(saved: Mapping, econ: Economics, rules: Rules) -> str:
         "- Nothing about real customers, or about whether the targeting policy is worth using. It failed its test.",
         "- Invented purchases don't depend on the customer's features, on earlier emails or on the season.",
         "- S2 changes who the customers are, and not how they react.",
+        "- The send alert was added after this run (D156, D159), so no scenario tests it. Every email here was sent as "
+        "planned, so it would have changed none of these readings.",
         "",
     ]
     return "\n".join(lines)

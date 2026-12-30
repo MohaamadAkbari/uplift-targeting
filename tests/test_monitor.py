@@ -1,6 +1,7 @@
 """`make monitor`: one reading, the order of the campaigns, and what a broken one does to the others (D144-D150)."""
 
 import json
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -13,7 +14,17 @@ from uplift_targeting.features.build import FEATURES, build_features
 from uplift_targeting.monitor.drift import DriftError, build_reference
 from uplift_targeting.monitor.results import ResultsError
 from uplift_targeting.monitor.rules import load_rules
-from uplift_targeting.monitor.run import HISTORY, READINGS, RESULTS, HistoryError, describe, main, monitor
+from uplift_targeting.monitor.run import (
+    HISTORY,
+    READINGS,
+    RESULTS,
+    HistoryError,
+    alerts,
+    describe,
+    main,
+    monitor,
+    out_of_date,
+)
 from uplift_targeting.serve.campaign import (
     ASSIGNMENTS,
     CAMPAIGN_ECONOMICS,
@@ -34,7 +45,7 @@ REFERENCE = {"model_sha256": "m" * 64, "groups": build_reference(CUSTOMERS, SCOR
 WORKS, DEAD = 0.20, 0.02  # purchase rates of emailed customers; everyone else buys at 2%
 
 
-def send(root, name, rate=WORKS, *, seed=None, mistakes=0, not_sent=0):
+def send(root, name, rate=WORKS, *, seed=None, mistakes=0, not_sent=0, wrong=0):
     """One campaign and its invented results, as the batch job and the shop would leave them."""
     folder = root / CAMPAIGNS / name
     folder.mkdir(parents=True)
@@ -53,6 +64,8 @@ def send(root, name, rate=WORKS, *, seed=None, mistakes=0, not_sent=0):
     sent = plan["email"].astype(object).where(listed, "").to_numpy(copy=True)
     sent[np.flatnonzero(plan["group"] == "control")[:mistakes]] = "mens"
     sent[np.flatnonzero(listed)[:not_sent]] = ""
+    swapped = np.flatnonzero(listed)[not_sent : not_sent + wrong]
+    sent[swapped] = np.where(sent[swapped] == "mens", "womens", "mens")
     rng = np.random.default_rng(sum(name.encode()) if seed is None else seed)
     buys = rng.random(N) < np.where(listed, rate, 0.02)
     results = pd.DataFrame(
@@ -141,6 +154,57 @@ def test_later_readings_leave_a_broken_campaign_out_and_say_so(tmp_path):
     assert "Left out, because their experiment was broken: w2" in describe(reading, RULES)
 
 
+# --- a send that went wrong -------------------------------------------------------------------------------------------
+
+LISTED = int(decide(IDS, SCORES, ECON, "w1")["email"].notna().sum())
+
+
+def test_a_send_that_failed_completely_is_an_alert_from_the_first_campaign(tmp_path):
+    send(tmp_path, "w1", DEAD, not_sent=LISTED)
+    reading = read(tmp_path, "w1")
+    assert reading["alerts"] == ["send"]
+    assert reading["lift_one"]["interval"]  # the comparison is still fair, so it is still shown
+    text = describe(reading, RULES)
+    assert f"Sending: ALERT, {LISTED:,} of {LISTED:,}" in text and "No alerts" not in text
+
+
+def test_another_campaigns_results_are_an_alert(tmp_path):
+    """The email each customer gets depends on the campaign, so about half of them don't match."""
+    send(tmp_path, "w1")
+    send(tmp_path, "w2")
+    shutil.copy(tmp_path / RESULTS / "w1.csv", tmp_path / RESULTS / "w2.csv")
+    assert read(tmp_path, "w2")["alerts"] == ["send"]
+
+
+@pytest.mark.parametrize("name", ["on_the_list_not_sent", "wrong_email_sent"])
+def test_exactly_the_limit_is_not_an_alert(tmp_path, name):
+    send(tmp_path, "w1")
+    reading = read(tmp_path, "w1")
+    for emailed in (20, 60, 17_300, 64_000):
+        reading["counts"].update(emailed=emailed, on_the_list_not_sent=0, wrong_email_sent=0)
+        reading["counts"][name] = emailed // 20
+        assert alerts(reading, RULES) == []
+        reading["counts"][name] += 1
+        assert alerts(reading, RULES) == ["send"]
+
+
+def test_a_few_failures_of_each_kind_are_not_added_up(tmp_path):
+    send(tmp_path, "w1", not_sent=int(0.04 * LISTED), wrong=int(0.04 * LISTED))
+    assert read(tmp_path, "w1")["alerts"] == []
+
+
+def test_a_campaign_that_emails_nobody_has_no_send_to_check(tmp_path):
+    send(tmp_path, "w1")
+    reading = read(tmp_path, "w1")
+    reading["counts"].update(emailed=0, on_the_list_not_sent=0, wrong_email_sent=0)
+    assert alerts(reading, RULES) == []
+
+
+def test_a_broken_experiment_and_a_bad_send_are_both_named(tmp_path):
+    send(tmp_path, "w1", mistakes=60, not_sent=LISTED)
+    assert read(tmp_path, "w1")["alerts"] == ["broken_experiment", "send"]
+
+
 # --- the order --------------------------------------------------------------------------------------------------------
 
 
@@ -174,6 +238,37 @@ def test_other_results_for_a_campaign_need_a_reason_which_is_kept(tmp_path):
     read(tmp_path, "w1", corrected="no, all sold")
     (entry,) = json.loads((tmp_path / READINGS / HISTORY).read_text())
     assert [correction["reason"] for correction in entry["corrections"]] == ["all returned", "no, all sold"]
+
+
+def test_after_a_correction_the_later_campaigns_are_named_until_they_are_read_again(tmp_path):
+    for number in range(1, 6):
+        send(tmp_path, f"w{number}")
+        read(tmp_path, f"w{number}")
+    assert out_of_date(tmp_path) == []
+    before = json.loads((tmp_path / READINGS / "w5.json").read_text())
+    path = tmp_path / RESULTS / "w3.csv"
+    pd.read_csv(path, keep_default_na=False).assign(converted=0, spend=0.0).to_csv(path, index=False)
+    read(tmp_path, "w3", corrected="all returned")
+    assert out_of_date(tmp_path) == ["w4", "w5"]
+    assert json.loads((tmp_path / READINGS / "w5.json").read_text()) == before  # named, and not rewritten
+
+    send(tmp_path, "w6")
+    read(tmp_path, "w6")  # a new reading already uses the corrected results
+    assert out_of_date(tmp_path) == ["w4", "w5"]
+    read(tmp_path, "w4")
+    assert out_of_date(tmp_path) == ["w5"]
+    assert read(tmp_path, "w5")["lift"] != before["lift"]
+    assert out_of_date(tmp_path) == []
+
+
+@pytest.mark.parametrize("content", ["{", "{}", '["w1"]', '[{"campaign": "w1"}]', ""])
+def test_a_damaged_history_says_what_to_do(tmp_path, content):
+    send(tmp_path, "w1")
+    read(tmp_path, "w1")
+    (tmp_path / READINGS / HISTORY).write_text(content)
+    with pytest.raises(HistoryError, match="history.json is damaged.*backup.*oldest first"):
+        read(tmp_path, "w1")
+    assert (tmp_path / READINGS / HISTORY).read_text() == content
 
 
 def test_an_earlier_campaign_whose_results_changed_stops_the_reading(tmp_path):
@@ -228,6 +323,20 @@ def test_a_look_is_shown_but_is_not_an_alert(tmp_path):
 
 
 # --- the command ------------------------------------------------------------------------------------------------------
+
+
+def test_the_command_ends_with_what_to_read_again(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("uplift_targeting.monitor.drift.load_reference", lambda: REFERENCE)
+    CUSTOMERS.to_csv(tmp_path / "customers.csv", index=False)
+    options = ["--customers", str(tmp_path / "customers.csv")]
+    for name in ("w1", "w2", "w3"):
+        send(tmp_path, name)
+        main([name, *options], root=tmp_path)
+    assert "again" not in capsys.readouterr().out
+    with (tmp_path / RESULTS / "w1.csv").open("a") as file:
+        file.write("\n")
+    main(["w1", *options, "--corrected", "a blank line"], root=tmp_path)
+    assert capsys.readouterr().out.rstrip().endswith("Read these again, in this order: w2, w3")
 
 
 def test_the_command_says_what_is_wrong_in_one_line(tmp_path):

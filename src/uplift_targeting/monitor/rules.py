@@ -1,4 +1,4 @@
-"""The monitoring rules in configs/monitoring.yaml (D146-D151)."""
+"""The monitoring rules in configs/monitoring.yaml (D146-D151, D156)."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ class Rules:
     window: int
     level: float
     size_limit: float
+    send_limit: float
     drift_look: float
     drift_alert: float
     drift_min_customers: int
@@ -32,8 +33,9 @@ class Rules:
                 raise ValueError(f"{name} must be a whole number")
         if min(self.window, self.drift_min_customers, self.rehearsal_draws) < 1:
             raise ValueError("window, drift_min_customers and rehearsal_draws must be at least 1")
-        if not (0 < self.level < 1 and 0 < self.size_limit < 1 and 0 < self.drift_floor < 1):
-            raise ValueError("level, size_limit and drift_floor must be between 0 and 1")
+        for name in ("level", "size_limit", "send_limit", "drift_floor"):
+            if not 0 < getattr(self, name) < 1:
+                raise ValueError(f"{name} must be between 0 and 1")
         if not 0 < self.drift_look < self.drift_alert:
             raise ValueError("drift_look must be above 0 and below drift_alert")
 

@@ -25,8 +25,10 @@ Read the campaigns **oldest first.** "The last 4 campaigns" are the last 4 in th
 | It says | Go to |
 | --- | --- |
 | `broken_experiment` | [Broken experiment](#broken-experiment) |
+| `send` | [Send alert](#send-alert) |
 | `lift` | [Lift alert](#lift-alert) |
 | `drift`, or "look" | [Drift](#drift) |
+| "Read these again" | Run `make monitor` for each campaign it names, in that order. An earlier campaign was corrected |
 | "Nothing was read or saved" | [A refused reading](#a-refused-reading) |
 | "No alerts" | Nothing to do. **It doesn't mean that the campaign earns money:** see [the limits](#what-no-alerts-doesnt-say) |
 
@@ -49,14 +51,30 @@ Read the campaigns **oldest first.** "The last 4 campaigns" are the last 4 in th
 - **Never redraw the control group** or take the emailed customers out of it (D140).
 - The owner decides when sending starts again, once the cause is fixed.
 
+## Send alert
+
+**It means** that more than 5% of the list got no email, or more than 5% got the other one (D156). The lift is still a fair
+comparison, but an email that never arrived can't work, so it looks smaller than it is.
+
+| The "Sending" line | Check |
+| --- | --- |
+| Many got no email | Did the send stop halfway? Were many addresses refused? Is `sent` filled in for everyone? |
+| Many got the other one | **Is this the right results file?** With another campaign's results, about half don't match. If it is the right one, were the two emails swapped? |
+
+**Then**
+
+- **The wrong file:** run it again with the right one and `CORRECTED="wrong file"`.
+- **A failed send:** fix it before the next campaign. Don't change `sent` afterwards, and don't leave these customers out.
+- The 5% is a judgement. Set it from your own share of refused emails, before a campaign and never after one.
+
 ## Lift alert
 
-**It means** that the last 4 campaigns together show no clear effect on purchases. In 8 healthy campaigns, about 2% of the time
-this is a false alarm.
+**It means** that the last 4 campaigns together show no clear effect on purchases. It can be a false
+alarm. The chance that a healthy email raises at least one is about **2% in 8 campaigns, 9% in 26 and 19% in 52**.
 
 **Check the send first,** in this order:
 
-1. **Did the emails go out?** The "Sending" line counts customers on the list who got none. Many of them make the lift look small.
+1. **Did the emails go out?** Look at the "Sending" line, also when it raised no [alert](#send-alert).
 2. **Are the results complete?** Two full weeks, every shop and channel, returns treated as before.
 3. **What changed?** The email, the offer, the season, or the customers (see [Drift](#drift)).
 
@@ -91,6 +109,8 @@ Nothing was saved, so it is safe to fix the file and run the command again.
 | Missing, unknown or repeated customers | Ask for the whole file again. Don't add rows by hand |
 | The results file can't be read | Often a decimal comma, such as `40,50`. Export it with a point |
 | The campaign's files have changed | Go back to the original files. Never edit a list after it was written (D138) |
+| `history.json` is damaged | Restore it from a backup. Without one, delete it and read every campaign again, oldest first |
+| More than one column with the same name | Ask which one is right, and for a file with only that one |
 | Read before, with other results | If it is a real correction, add `CORRECTED="why"`. The reason is kept |
 | These aren't the customers | Give the file that the campaign was made from, with `CUSTOMERS=` |
 | The drift reference was made with another model | See the last step under [Drift](#drift) |

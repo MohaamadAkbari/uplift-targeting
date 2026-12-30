@@ -6,6 +6,9 @@ outputs/readings/<ID>.json. It never changes a campaign, a model or a rule (D150
 Campaigns carry no date, so outputs/readings/history.json keeps the order in which they were first read. "The last 4
 campaigns" are the last 4 in that order: read each campaign once its results are in, oldest first. A broken experiment
 gets no lift and no profit, and later readings leave it out.
+
+After a correction, the saved readings of later campaigns are out of date. They are named until they are read again, and
+never rewritten without being asked for (D157).
 """
 
 from __future__ import annotations
@@ -43,7 +46,7 @@ RUNBOOK = "docs/runbook.md"
 
 
 class HistoryError(ValueError):
-    """The campaign was read before, with other results."""
+    """The campaign was read before with other results, or the record of what was read can't be used."""
 
 
 # --- the order of the campaigns ---------------------------------------------------------------------------------------
@@ -57,6 +60,28 @@ def _write_json(content, path: Path) -> None:
     os.replace(part, path)
 
 
+def _load_history(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    try:
+        history = json.loads(path.read_text())
+        if not all({"campaign", "results", "results_sha256", "corrections"} <= known.keys() for known in history):
+            raise ValueError("an entry isn't whole")
+        if not isinstance(history, list):
+            raise ValueError("it isn't a list")
+    except (ValueError, AttributeError) as error:
+        raise HistoryError(
+            f"{path} is damaged ({error}). Restore it from a backup. Without one, delete it and read every campaign "
+            "again, oldest first"
+        ) from error
+    return history
+
+
+def out_of_date(root: Path, readings: Path = READINGS) -> list[str]:
+    """Campaigns whose saved reading was made before an earlier campaign was corrected, oldest first."""
+    return [known["campaign"] for known in _load_history(Path(root) / readings / HISTORY) if known.get("out_of_date")]
+
+
 def _place(history: list[dict], entry: dict, corrected: str | None) -> tuple[list[dict], int]:
     """The history with this campaign in it, and its place. A campaign that was read before keeps its place."""
     for i, known in enumerate(history):
@@ -65,14 +90,15 @@ def _place(history: list[dict], entry: dict, corrected: str | None) -> tuple[lis
                 raise HistoryError(f"these results were already read as campaign {known['campaign']!r}")
             continue
         if known["results_sha256"] == entry["results_sha256"]:
-            return [*history[:i], {**known, "results": entry["results"]}, *history[i + 1 :]], i
+            return [*history[:i], {**entry, "corrections": known["corrections"]}, *history[i + 1 :]], i
         if not corrected:
             raise HistoryError(
                 f"campaign {entry['campaign']!r} was read before, with other results. If these are a correction, say "
                 "why: CORRECTED='late returns added'"
             )
         earlier = [*known["corrections"], {"replaced_sha256": known["results_sha256"], "reason": corrected}]
-        return [*history[:i], {**entry, "corrections": earlier}, *history[i + 1 :]], i
+        later = [{**known, "out_of_date": True} for known in history[i + 1 :]]
+        return [*history[:i], {**entry, "corrections": earlier}, *later], i
     return [*history, {**entry, "corrections": []}], len(history)
 
 
@@ -116,7 +142,7 @@ def monitor(
     drifted = _read_drift(now, folder, customers, reference, rules)
 
     history_file = root / readings / HISTORY
-    history = json.loads(history_file.read_text()) if history_file.exists() else []
+    history = _load_history(history_file)
     where = results.relative_to(root) if results.is_relative_to(root) else results  # so the repository can be moved
     entry = {"campaign": campaign_id, "results": where.as_posix(), "results_sha256": file_sha256(results)}
     history, place = _place(history, entry, corrected)
@@ -154,15 +180,23 @@ def monitor(
         reading["profit"] = asdict(lift.pooled_profit(profits, rules.window, rules.level))
         for name in ("lift_one", "lift"):
             reading[name]["buyers"] = reading[name]["buyers"]._asdict()
-    reading["alerts"] = alerts(reading)
+    reading["alerts"] = alerts(reading, rules)
     _write_json(reading, root / readings / f"{campaign_id}.json")
     _write_json(history, history_file)
     return reading
 
 
-def alerts(reading: dict) -> list[str]:
+def _bad_send(counts: dict, rules: Rules) -> bool:
+    """Whether too much of the list got no email, or too much of it got the other one (D156)."""
+    worst = max(counts["on_the_list_not_sent"], counts["wrong_email_sent"])
+    return counts["emailed"] > 0 and worst / counts["emailed"] > rules.send_limit
+
+
+def alerts(reading: dict, rules: Rules) -> list[str]:
     """What needs a person, as the runbook names it. "Look" isn't an alert."""
     found = ["broken_experiment"] if reading["problems"] else []
+    if _bad_send(reading["counts"], rules):
+        found.append("send")
     if reading["lift"] and reading["lift"]["status"] == lift.ALERT:
         found.append("lift")
     if reading["drift"]["status"] == drift.ALERT:
@@ -207,7 +241,8 @@ def describe(reading: dict, rules: Rules) -> str:
         else:
             lines.append(f"Profit: {profit['status']} ({profit['campaigns']} of {rules.window})")
     lines.append(
-        f"Sending: {counts['on_the_list_not_sent']:,} of {counts['emailed']:,} customers on the list got no email, and "
+        f"Sending: {'ALERT, ' if _bad_send(counts, rules) else ''}{counts['on_the_list_not_sent']:,} of "
+        f"{counts['emailed']:,} customers on the list got no email, and "
         f"{counts['wrong_email_sent']:,} got the other one"
     )
     drifted = reading["drift"]
@@ -240,3 +275,5 @@ def main(arguments: Sequence[str] | None = None, *, root: Path) -> None:
     except (ValueError, OSError) as error:
         raise SystemExit(f"Nothing was read or saved. {error}") from error
     print(describe(reading, load_rules()))
+    if again := out_of_date(root):
+        print(f"\nAn earlier campaign was corrected. Read these again, in this order: {', '.join(again)}")

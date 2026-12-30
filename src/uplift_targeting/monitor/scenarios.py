@@ -38,7 +38,7 @@ STARTED = Path("outputs/monitoring_started.json")
 RESULTS, REPORT = Path("reports/monitoring.json"), Path("reports/monitoring.md")
 REPLACED = 0.40  # S2: the share of customers who are new from the fifth campaign on
 MISTAKES = 0.10  # S3: the share of control customers who are emailed
-LIFT_ALERT, DRIFT_ALERT, BROKEN = "lift", "drift", "broken_experiment"
+LIFT_ALERT, DRIFT_ALERT, SEND_ALERT, BROKEN = "lift", "drift", "send", "broken_experiment"
 
 
 @dataclass(frozen=True)
@@ -236,7 +236,8 @@ def run_scenarios(
 def _cell(reading: dict) -> str:
     if reading["alerts"]:
         return "/".join(
-            {LIFT_ALERT: "LIFT", DRIFT_ALERT: "DRIFT", BROKEN: "BROKEN"}[kind] for kind in reading["alerts"]
+            {LIFT_ALERT: "LIFT", SEND_ALERT: "SEND", DRIFT_ALERT: "DRIFT", BROKEN: "BROKEN"}[kind]
+            for kind in reading["alerts"]
         )
     if reading["drift"]["status"] == drift.LOOK:
         return "look"

@@ -170,6 +170,7 @@ def test_profit_with_nobody_on_one_side_gives_no_number():
 def test_the_rules_are_the_ones_in_the_brief():
     rules = load_rules()
     assert (rules.window, rules.level, rules.size_limit) == (4, 0.95, 0.001)
+    assert rules.send_limit == 0.05
     assert (rules.drift_look, rules.drift_alert, rules.drift_min_customers) == (0.10, 0.25, 1_000)
 
 
@@ -177,6 +178,7 @@ def test_the_rules_are_the_ones_in_the_brief():
     "change",
     [
         ("window: 4", "window: 0"),
+        ("send_limit: 0.05", "send_limit: 5"),
         ("window: 4", "window: 4.5"),
         ("window", "windw"),
         ("window: 4", "window: 4\nwindows: 5"),

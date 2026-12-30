@@ -84,9 +84,13 @@ def read_results(path: str | Path) -> pd.DataFrame:
         with warnings.catch_warnings():
             # A row with more values than the header, such as a spend of 40,50: pandas would cut it to 40 and only warn
             warnings.simplefilter("error", pd.errors.ParserWarning)
+            header = pd.read_csv(path, dtype=str, keep_default_na=False, header=None, nrows=1).iloc[0].tolist()
             raw = pd.read_csv(path, dtype=str, keep_default_na=False, index_col=False)
     except (OSError, UnicodeDecodeError, pd.errors.EmptyDataError, *PARSER) as error:
         raise ResultsError(f"the results file can't be read: {error}") from error
+    repeated = [name for name in COLUMNS if header.count(name) > 1]
+    if repeated:  # pandas would rename the second one and read the first
+        raise ResultsError(f"the results file has more than one column {', '.join(repeated)}")
     missing = [name for name in COLUMNS if name not in raw.columns]
     if missing:
         raise ResultsError(f"the results file has no column {', '.join(missing)}")

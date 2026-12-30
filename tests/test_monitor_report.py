@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from uplift_targeting.config import load_economics
+from uplift_targeting.evaluate.judge_guard import file_sha256
 from uplift_targeting.monitor.report import ReportError, build_report, main, true_profit
 from uplift_targeting.monitor.rules import load_rules
 from uplift_targeting.monitor.scenarios import REPORT, RESULTS, SCENARIOS
@@ -61,6 +62,18 @@ def test_an_unexpected_alert_is_shown_too(saved):
     assert "| Lift alert at campaign 6; Drift alert at campaign 6 |" in build(saved)
 
 
+def test_the_saved_numbers_never_changed_and_the_report_says_what_came_later():
+    assert file_sha256(ROOT / RESULTS).startswith("deb22a0ebc8bdf68")
+    counts = [reading["counts"] for found in SAVED["scenarios"].values() for reading in found["readings"]]
+    assert all(count["on_the_list_not_sent"] == count["wrong_email_sent"] == 0 for count in counts)
+    assert "The send alert was added after this run (D156, D159)" in build(SAVED)
+
+
+@pytest.mark.parametrize("text", [RUNBOOK, (ROOT / "docs" / "limitations.md").read_text()])
+def test_the_false_alarm_rate_is_quoted_with_its_number_of_campaigns(text):
+    assert all(rate in text for rate in ("2% in 8", "9% in 26", "19% in 52"))
+
+
 def test_a_rerun_is_never_silent(saved):
     saved["run"]["rerun_reason"] = "a bug in S2"
     assert "**This is a rerun.** The reason given: a bug in S2" in build(saved)
@@ -91,7 +104,12 @@ def anchor(title):
 
 
 def test_every_alert_has_its_page():
-    for name, title in (("broken_experiment", "Broken experiment"), ("lift", "Lift alert"), ("drift", "Drift")):
+    for name, title in (
+        ("broken_experiment", "Broken experiment"),
+        ("send", "Send alert"),
+        ("lift", "Lift alert"),
+        ("drift", "Drift"),
+    ):
         assert f"`{name}`" in RUNBOOK and f"\n## {title}\n" in RUNBOOK
 
 

@@ -173,6 +173,14 @@ def test_a_missing_column_is_refused(folder, results, column):
         read_campaign(folder, save(results.drop(columns=column), folder))
 
 
+@pytest.mark.parametrize("column", COLUMNS)
+def test_a_repeated_column_is_refused(folder, results, column):
+    """Which of the two is right? Nobody can tell from the file."""
+    twice = pd.concat([results, results[column]], axis=1)
+    with pytest.raises(ResultsError, match=f"more than one column {column}"):
+        read_results(save(twice, folder))
+
+
 @pytest.mark.parametrize("rows", ["one", "all"])
 def test_a_decimal_comma_is_refused_and_not_cut(folder, results, rows):
     """40,50 is two values in a CSV file. Read carelessly, it becomes 40."""
