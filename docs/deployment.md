@@ -72,6 +72,11 @@ edited afterwards, the job refuses. Use a new ID.
 - **What the list "would have earned" is never computed.** The model has seen these customers' outcomes, so the answer would look
   like a gain even if there were none ([L15](limitations.md)).
 
+### Two weeks later
+
+`make monitor ID=demo-001` compares the campaign with its control group and checks for drift. The results file it needs, and what to
+do about an alert, are in the [runbook](runbook.md). Never give it Hillstrom's own outcomes (D133).
+
 ## The API
 
 | Request | Answer |

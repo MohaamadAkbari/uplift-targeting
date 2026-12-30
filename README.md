@@ -11,7 +11,7 @@ campaign earns the most *incremental* profit.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Status: Phase 9](https://img.shields.io/badge/status-phase%209%20%C2%B7%20monitoring-orange.svg)](#roadmap)
+[![Status: Phase 10](https://img.shields.io/badge/status-phase%2010%20%C2%B7%20iteration-orange.svg)](#roadmap)
 [![Causal ML](https://img.shields.io/badge/causal%20ML-uplift%20modelling-6f42c1.svg)](#approach)
 
 [Problem](#the-problem) · [Approach](#approach) · [Data](#data) · [Roadmap](#roadmap) ·
@@ -31,7 +31,7 @@ campaign data. It then turns the estimates into a targeting list that maximises 
 budget. Every phase follows a production lifecycle: framing, data checks, baselines, models, causal evaluation, a
 decision layer, deployment, monitoring and iteration.
 
-> **Status: Phases 0–8 done; Phase 9 (monitoring) next.** The uplift policy was judged once, under a
+> **Status: Phases 0–9 done; Phase 10 (iteration and release) next.** The uplift policy was judged once, under a
 > [protocol](docs/decisions/0003-evaluation-protocol.md) fixed before any model ran, and **it failed its test**: no evidence
 > that it earns more than emailing the likeliest buyers. The later phases go on as a demonstration of the method (D117). The
 > [roadmap](#roadmap) shows what is planned and what is done.
@@ -107,7 +107,7 @@ flowchart LR
     E --> F[Targeting list, labelled<br/>with the test's verdict]
     F --> G[(Campaign + permanent<br/>control group)]
     G -.->|measured lift, drift| H[Monitoring]
-    H -.->|retrain trigger| C
+    H -.->|alert, a person decides| C
 ```
 
 1. **Estimate uplift.** Model CATE = P(y | treated, x) − P(y | control, x) with meta-learners (S, T, X, DR on a
@@ -118,7 +118,7 @@ flowchart LR
    knapsack, which ranking solves exactly when every email costs the same). A linear program handles two emails with a
    limit on each. The policy's value is measured on the trial, never added up from scores.
 4. **Run it like a product.** A batch job writes each campaign's targeting list; an API answers "what if the budget
-   changes?"; a permanent control group and drift monitors (Phase 9) show when the model stops working.
+   changes?"; a permanent control group and drift monitors show when something stops working.
 
 ### Tech stack
 
@@ -153,7 +153,7 @@ Hillstrom and checks its SHA-256 before anything is computed (D15, D19).
 | 6 · Evaluation | One judging run against a frozen protocol; Qini curves with bootstrap bands, calibration, model card. **Verdict: FAIL** | [Evaluation](reports/evaluation.md), [model card](docs/model_card.md), `evaluate/judge.py`, `evaluate/gates.py` | ✅ |
 | 7 · Decision layer | Ranking and a linear program within a budget, a budget simulator, the choice of email. Descriptive only | [Decision report](reports/decision_policy.md), [ADR 0005](docs/decisions/0005-decision-layer.md), `policy/` | ✅ |
 | 8 · Deployment | A batch job that writes each targeting list once, a what-if-budget API, one Docker image, tried in CI | [Deployment](docs/deployment.md), `serve/`, `configs/final_model.yaml` | ✅ |
-| 9 · Monitoring | Permanent control group, feature and uplift-score drift, runbook | `monitoring/`, `docs/runbook.md` | ⬜ |
+| 9 · Monitoring | Lift against the permanent control group, drift, checks for a broken experiment. Tested on invented outcomes | [Monitoring](reports/monitoring.md), [runbook](docs/runbook.md), `monitor/`, `configs/monitoring.yaml` | ✅ |
 | 10 · Iteration | Next-campaign experiment design (power, MDE), bandit allocation as a stretch | `docs/iteration_plan.md` | ⬜ |
 
 **Planned deliverables:** a targeting service, a Qini report and a budget simulator ("if the budget doubles, what is
@@ -175,7 +175,7 @@ Every decision is in the [decision log](docs/decision_log.md) (D01…); the larg
   cross-fitted scores for all 64,000 customers ([ADR 0002](docs/decisions/0002-success-target.md),
   [ADR 0003](docs/decisions/0003-evaluation-protocol.md)). A pass that comes from emailing almost no one is reported
   as a pass by abstention (D52).
-- **Production control group:** 10%; it reads conversions per campaign and profit pooled across campaigns (D11, D38).
+- **Production control group:** 10%; it reads conversions over the last 4 campaigns, and profit over all of them (D11, D38, D146).
 
 ### Known pitfalls this project guards against
 
@@ -192,21 +192,24 @@ uplift-targeting/
 │   ├── economics.yaml          margin, email cost, discount, budget, control share (ADR 0001)
 │   ├── scores.yaml             SHA-256 of the official uplift scores (D94)
 │   ├── final_model.yaml        what made the production model, and its SHA-256 (D136)
+│   ├── monitoring.yaml         the monitoring rules, limits and seeds (D146-D151)
+│   ├── monitoring_reference.yaml    the training customers in groups, for drift (D148)
 │   ├── folds.yaml              SHA-256 of each seed's cross-fitting folds (D64)
 │   └── protocol_freeze.yaml    SHA-256 of the frozen evaluation protocol (D51)
 ├── data/
 │   └── README.md               data card; the data itself is never committed
 ├── docs/
-│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–08)
+│   ├── 01_problem_brief.md, 02_ml_formulation.md, manager briefs and reviews (00–09)
 │   ├── decision_log.md         every decision that shapes results (D01…)
 │   ├── deployment.md           how to run the batch job, the API and the image
+│   ├── runbook.md              how to read a campaign, and what to do about an alert
 │   ├── model_card.md           what the scores are, how they did, and what not to use them for
 │   ├── limitations.md          what the project cannot show, and what was decided about each
 │   └── decisions/              decision records (0001 economics, 0002 success target, 0003 evaluation protocol,
 │                               0004 capped-spend sensitivity)
-├── monitoring/                 control-group lift and drift monitors (Phase 9)
 ├── notebooks/                  exploratory analysis
-├── reports/                    generated reports (make preliminary, eda, baselines, experiments, evaluation, policy-report)
+├── reports/                    generated reports (make preliminary, eda, baselines, experiments, evaluation, policy-report,
+│                               monitor-report)
 ├── scripts/                    entry points for report scripts
 ├── src/uplift_targeting/
 │   ├── config.py               the economics: loader, customer_profit, email_value
@@ -218,7 +221,7 @@ uplift-targeting/
 │   │                           baselines, experiments and evaluation reports, the judging run and its guard
 │   ├── policy/                 the optimiser, the choice of email, the budget simulator and their report
 │   ├── serve/                  the production model, the batch job and the what-if-budget API
-│   └── monitor/                control-group lift and drift
+│   └── monitor/                results of a campaign, control-group lift and drift, the rehearsal and scenarios
 ├── tests/                      unit tests (run without the data)
 ├── Dockerfile, docker-compose.yml, requirements-serve.txt    one image for the API and the batch job
 ├── CONTRIBUTING.md             set-up, workflow and the rules that keep results honest
@@ -253,6 +256,9 @@ make policy-report    # rebuild reports/decision_policy.md from its saved number
 make policy-rehearsal  # rehearse the decision layer on shuffled data (a few minutes)
 make final-model   # rebuild the production model and check it against configs/final_model.yaml
 make campaign ID=demo-001   # write one campaign's targeting list
+make monitor ID=demo-001    # read a campaign after two weeks (needs its results, see the runbook)
+make monitor-rehearsal      # rehearse the lift alert on invented counts (seconds)
+make monitor-report         # rebuild reports/monitoring.md from its saved numbers
 make api           # the what-if API on http://127.0.0.1:8000/docs
 ```
 
@@ -262,7 +268,7 @@ The official uplift scores were made once, by `make uplift` at commit `74e84b4`.
 hashes are committed, in `configs/scores.yaml`, so `make experiments` runs where those files are.
 
 The verdict was computed once, by `make judge` at commit `1add7c1`, and its numbers are in `reports/evaluation.json`. The
-judge refuses to run again without a written reason (D54, D108).
+judge refuses to run again without a written reason (D54, D108). The monitoring scenarios ran once too, at commit `9425884` (D151).
 
 EconML is needed only for the uplift models and their tests; `make install` leaves it out. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.

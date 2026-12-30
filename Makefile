@@ -1,7 +1,9 @@
 PY ?= python
+# Test processes, one per core. To debug: make test WORKERS=0 runs the tests one by one
+WORKERS ?= logical
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal api image image-smoke
+.PHONY: help install install-uplift hooks lint format test coverage check clean data preliminary eda folds baselines uplift uplift-verify experiments judge judge-rehearsal evaluation policy policy-rehearsal policy-report final-model campaign campaign-rehearsal monitor monitor-reference monitor-rehearsal monitor-scenarios monitor-report api image image-smoke
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -23,8 +25,8 @@ format:  ## Fix lint issues and format the code
 	$(PY) -m ruff check --fix .
 	$(PY) -m ruff format .
 
-test:  ## Unit tests (no data needed)
-	$(PY) -m pytest -m "not slow"
+test:  ## Unit tests, in parallel (no data needed)
+	OMP_NUM_THREADS=1 $(PY) -m pytest -m "not slow" -n $(WORKERS) --dist worksteal
 
 coverage:  ## Unit tests with a coverage report
 	$(PY) -m pytest -m "not slow" --cov --cov-report=term-missing
@@ -82,6 +84,22 @@ campaign-rehearsal: data  ## Rehearse a campaign on shuffled outcomes -> outputs
 campaign: data  ## One campaign's targeting list -> outputs/campaigns/ID/ (make campaign ID=demo-001)
 	@test -n "$(ID)" || { echo "Give the campaign an ID: make campaign ID=demo-001"; exit 1; }
 	$(PY) scripts/campaign.py "$(ID)"
+
+monitor:  ## Read a campaign after two weeks: make monitor ID=demo-001 (results in outputs/results/ID.csv)
+	@test -n "$(ID)" || { echo "Give the campaign's ID: make monitor ID=demo-001"; exit 1; }
+	$(PY) scripts/monitor.py "$(ID)" $(if $(RESULTS),--results "$(RESULTS)") $(if $(CUSTOMERS),--customers "$(CUSTOMERS)") $(if $(CORRECTED),--corrected "$(CORRECTED)")
+
+monitor-reference: data  ## Check the drift reference, or write a new one -> configs/monitoring_reference.yaml (D148)
+	$(PY) scripts/monitor_reference.py
+
+monitor-rehearsal:  ## Rehearse the lift rules on invented counts, against the Phase 9 brief (seconds)
+	$(PY) scripts/monitor_rehearsal.py
+
+monitor-scenarios: data  ## Four invented stories -> reports/monitoring.json. ONCE, after the rehearsal matches (D151)
+	$(PY) scripts/monitor_scenarios.py
+
+monitor-report:  ## The report from the scenarios' saved numbers -> reports/monitoring.md
+	$(PY) scripts/monitor_report.py
 
 api:  ## The what-if API on http://127.0.0.1:8000 (Ctrl-C stops it)
 	$(PY) -m uvicorn --factory uplift_targeting.serve.api:create_app --host 127.0.0.1 --port 8000

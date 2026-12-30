@@ -1,5 +1,6 @@
 """Synthetic campaigns shaped like the Hillstrom file, so unit tests need no data."""
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -11,6 +12,16 @@ import yaml
 
 from uplift_targeting.config import load_economics
 from uplift_targeting.data.hillstrom import CONTROL, EMAILS
+
+# After a commit, git tidies up in the background. In a throwaway repository, its lock file can vanish while a test
+# copies the folder, which fails the copy. These variables turn it off for every git command that a test starts.
+os.environ.update(
+    GIT_CONFIG_COUNT="2",
+    GIT_CONFIG_KEY_0="maintenance.auto",
+    GIT_CONFIG_VALUE_0="false",
+    GIT_CONFIG_KEY_1="gc.auto",
+    GIT_CONFIG_VALUE_1="0",
+)
 
 
 def make_campaign(n: int, seed: int = 0) -> pd.DataFrame:

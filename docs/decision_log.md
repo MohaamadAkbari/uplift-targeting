@@ -315,3 +315,40 @@ All set before the final model was fitted on real outcomes. The manager's trial 
 | D140 | **The control group is never redrawn,** even when a count looks unlucky | In `demo-001`, 1,808 control customers would have been emailed, against about 1,896 expected: about a 2% chance. Redrawing until it looks right would mean choosing the group by its scores | A new salt | Accepted |
 | D141 | **The image's size is the files inside it, at most 1,000 MB** (832 MB now) | Newer Docker versions add the compressed download to the unpacked files, so their figure depends on the version | Docker's own figure; a higher limit | Accepted |
 | D142 | **Pull request 10 starts by running CI's tests in parallel,** with a target under 8 minutes, and adds the base image to Dependabot | CI takes about 15 minutes, the limit in review 07a. The older tests take most of it. A pinned image gets no security updates by itself | Split the slow tests into their own job; accept the wait | Accepted |
+
+## Y. Phase 9 brief ([`docs/09_manager_brief_phase9.md`](09_manager_brief_phase9.md))
+
+All set before any monitoring code was written. The manager's trial used invented outcomes only.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D143 | **Phase 8 is closed** with #9 merged at `576d72d`. Pull request 10 uses `feature/phase9-monitoring` | Every condition of review 08a is met; the owner confirms CI | — | Accepted |
+| D144 | **Monitoring is a command, `make monitor ID=…`,** that reads a campaign's folder and a results file | The batch job is a command too (D132), and there is one reading per campaign | A dashboard; a service | Accepted |
+| D145 | **Simulated campaigns use the production model and invented outcomes,** never a Hillstrom customer's own outcome (replaces the note in review 08a; D133 still holds) | The false success in L15 comes from outcomes the model has seen. With invented ones the true effect is known, so the monitors can be checked | Replay real outcomes with cross-fitted scores, which repeats the judged result and looks like new evidence | Proposed, owner confirms |
+| D146 | **The lift alert pools the last 4 campaigns:** purchase rate of emailed customers minus control customers with `would_email`, Newcombe's 95% interval, alert if its lower end is not above zero. One campaign never alerts | One campaign misses the average effect 47% of the time. Over 8 healthy campaigns, a window of 4 gives a false alarm 2% of the time, and a window of 3 gives 13%. With no effect, the simple interval shows a lift 5.7% of the time instead of 2.5% | An alert per campaign; a window of 3; the simple interval | Proposed, owner confirms |
+| D147 | **Broken-experiment checks come first and stop the reading:** a control customer emailed, someone off the list emailed, results missing, or group sizes off at p < 0.001 | A broken comparison gives a wrong lift. `demo-001`'s permanent groups have p = 0.013, so a 5% limit would raise the same false alarm every campaign | A 5% limit; show the lift with a warning | Accepted |
+| D148 | **Drift is PSI on the seven features and the score,** against the 64,000 training customers: 0.10 "look", 0.25 "alert", no verdict below 1,000 customers | Replacing 40% of customers moved `channel` by 0.21 and the score by only 0.06, so the score alone isn't enough | The score only; significance tests, which flag tiny changes at this size | Accepted |
+| D149 | **Profit is reported and never alerted on,** pooled over all campaigns with its interval (applies D38) | One campaign can only detect about $0.24 per emailed customer | An alert on profit | Accepted |
+| D150 | **No alert changes anything by itself.** It names a page in the runbook, and a person decides | An automatic retrain could hide a broken send | Automatic retraining or pausing | Accepted |
+| D151 | **Rules, thresholds and seeds are fixed before the scenarios run.** A missed alert is reported as a miss | Tuning until every scenario passes would prove nothing | Choose seeds that show the alerts | Accepted |
+
+### During the build (steps 2 to 4)
+
+Agreed with the owner on 29 December 2026, before any scenario ran. The engineer's dry run of the scenarios used another seed
+(777), not the recorded one.
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D152 | **"The last 4 campaigns" are the last 4 in the order they were first read,** kept in `outputs/readings/history.json`. Other results for a campaign already read need a written reason, which is kept | Campaigns carry no date, and adding one would change files that must be identical when rebuilt (D138) | A date in `run.json`; the files' own dates, which change when they are copied | Accepted (owner, 29 Dec 2026) |
+| D153 | **Profit is shown from 4 campaigns on** (completes D149) | With one campaign, its interval sits too high 11% of the time instead of 2.5%. With four, it covers the truth about 93% of the time instead of 95% | Show it from the first campaign with a warning | Accepted (owner, 29 Dec 2026) |
+| D154 | **A broken campaign gets no lift or profit, and later readings leave it out and say so. Emails that were never sent are counted and shown, but raise no alert** (completes D147) | One unfair comparison would spoil four readings. Unsent emails leave the comparison fair, because the list decides who is compared, but make the lift smaller | Count a broken campaign as one of the four; drop customers whose email failed, who may differ from the others | Accepted (owner, 29 Dec 2026) |
+
+## Z. Pull request 10 review ([`docs/09a_manager_review_pr10.md`](09a_manager_review_pr10.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D155 | **Pull request 10 is accepted once V1–V5 are fixed,** D145, D146 and D156 are confirmed by the owner, and CI is green in under 8 minutes. No second review, unless a fix changes a saved number | The official run was rebuilt with no difference, and separate code agrees with every number. The findings are about mistakes that go unnoticed, not about wrong results | Merge now and fix in pull request 11 | Accepted |
+| D156 | **A `send` alert:** more than 5% of the list got no email, or more than 5% got the other one. The lift is still shown (changes D154) | A campaign where nobody was emailed, and one read with another campaign's results, both said "No alerts". Some emails always bounce, so the limit can't be near zero. 5% is a judgement | Only count them (D154); treat them as a broken experiment, although the comparison stays fair | Proposed, owner confirms |
+| D157 | **After a correction, the command names every later campaign whose reading is out of date,** and doesn't rewrite them by itself | Later readings pool the corrected campaign, and nothing said that they had changed | Rewrite them silently; forbid corrections | Accepted |
+| D158 | **The false-alarm rate is always quoted with its number of campaigns:** 2% in 8, 9% in 26, 19% in 52. The window stays at 4 | "About 2%" alone would mislead a weekly programme | A longer window, which finds a dead email later | Accepted |
+| D159 | **The scenarios are not run again** for the `send` alert, and the report says that it was added afterwards | In all 32 readings every email was sent as planned, so none of them changes. A rerun would weaken D151 | Rerun with a reason; add a fifth scenario | Accepted |

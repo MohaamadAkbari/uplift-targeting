@@ -1,0 +1,2338 @@
+{
+ "kind": "invented outcomes",
+ "note": "Demonstration only: this targeting policy failed its test. Don't use it to choose customers for profit",
+ "run": {
+  "commit": "9425884e4532da1cef736db688975c507d7eb3c0",
+  "versions": {
+   "python": "3.14.6",
+   "lightgbm": "4.7.0",
+   "numpy": "2.5.5",
+   "pandas": "3.1.2",
+   "pyarrow": "26.0.1",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1"
+  },
+  "rerun_reason": null,
+  "attempts": [
+   {
+    "commit": "9425884e4532da1cef736db688975c507d7eb3c0",
+    "versions": {
+     "python": "3.14.6",
+     "lightgbm": "4.7.0",
+     "numpy": "2.5.5",
+     "pandas": "3.1.2",
+     "pyarrow": "26.0.1",
+     "scikit-learn": "1.9.1",
+     "scipy": "1.18.1"
+    },
+    "rerun_reason": null,
+    "finished": true
+   }
+  ]
+ },
+ "seeds": {
+  "rehearsal": 0,
+  "scenarios": 9
+ },
+ "rates": {
+  "without_email": 0.005726,
+  "email_adds": 0.004955
+ },
+ "rehearsal": {
+  "Healthy: one campaign shows no clear lift": 47.148125,
+  "No effect: one campaign shows a lift": 1.559375,
+  "Healthy: 4-campaign false alarm, at any point in 8": 2.275,
+  "Email dead from campaign 5: alarm at campaign 8": 97.905,
+  "Effect halved from campaign 5: alarm at campaign 8": 36.67
+ },
+ "scenarios": {
+  "S0": {
+   "as_expected": true,
+   "readings": [
+    {
+     "campaign": "S0-1",
+     "number": 1,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 186,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": {
+       "estimate": 0.005771083671891302,
+       "low": 0.0010909136019683196,
+       "high": 0.008647291143918129
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 186,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 1,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S0-2",
+     "number": 2,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 183,
+       "control": 1808,
+       "control_bought": 7
+      },
+      "interval": {
+       "estimate": 0.006703908043155402,
+       "low": 0.002366407059835188,
+       "high": 0.009284196481862314
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 2,
+      "buyers": {
+       "emailed": 34608,
+       "emailed_bought": 369,
+       "control": 3616,
+       "control_bought": 16
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 2,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S0-3",
+     "number": 3,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 177,
+       "control": 1808,
+       "control_bought": 18
+      },
+      "interval": {
+       "estimate": 0.00027309660869245106,
+       "low": -0.005621183506790074,
+       "high": 0.004262187257668346
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 3,
+      "buyers": {
+       "emailed": 51912,
+       "emailed_bought": 546,
+       "control": 5424,
+       "control_bought": 34
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 3,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S0-4",
+     "number": 4,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 155,
+       "control": 1808,
+       "control_bought": 8
+      },
+      "interval": {
+       "estimate": 0.00453268772067638,
+       "low": 5.761596255550103e-05,
+       "high": 0.007189306959989981
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 701,
+       "control": 7232,
+       "control_bought": 42
+      },
+      "interval": {
+       "estimate": 0.004320194011103883,
+       "low": 0.0021640080980057327,
+       "high": 0.006015013861381409
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 4,
+      "interval": {
+       "estimate": -0.047537230572807315,
+       "low": -0.1411452228461444,
+       "high": 0.046070761700529775
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S0-5",
+     "number": 5,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 186,
+       "control": 1808,
+       "control_bought": 17
+      },
+      "interval": {
+       "estimate": 0.0013463049108293542,
+       "low": -0.004437781901896488,
+       "high": 0.005236736781231674
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 701,
+       "control": 7232,
+       "control_bought": 50
+      },
+      "interval": {
+       "estimate": 0.003213999320838396,
+       "low": 0.0009100246811448486,
+       "high": 0.005050197133788079
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 5,
+      "interval": {
+       "estimate": -0.08271233762514368,
+       "low": -0.1751484552838104,
+       "high": 0.009723780033523019
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S0-6",
+     "number": 6,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 194,
+       "control": 1808,
+       "control_bought": 10
+      },
+      "interval": {
+       "estimate": 0.005680307177428923,
+       "low": 0.0008333532855866084,
+       "high": 0.00871264762517059
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 712,
+       "control": 7232,
+       "control_bought": 53
+      },
+      "interval": {
+       "estimate": 0.0029580991044067763,
+       "low": 0.0005997776928083655,
+       "high": 0.004847341894635525
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 6,
+      "interval": {
+       "estimate": -0.07806814156734954,
+       "low": -0.16009773555571394,
+       "high": 0.00396145242101488
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S0-7",
+     "number": 7,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 182,
+       "control": 1808,
+       "control_bought": 11
+      },
+      "interval": {
+       "estimate": 0.004433728556290632,
+       "low": -0.0005492423449874962,
+       "high": 0.0075746388819938615
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 717,
+       "control": 7232,
+       "control_bought": 46
+      },
+      "interval": {
+       "estimate": 0.003998257091306323,
+       "low": 0.0017639902196625195,
+       "high": 0.005768636026103226
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 7,
+      "interval": {
+       "estimate": -0.07194029226305179,
+       "low": -0.14597684154390816,
+       "high": 0.0020962570178045675
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S0-8",
+     "number": 8,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 161,
+       "control": 1808,
+       "control_bought": 10
+      },
+      "interval": {
+       "estimate": 0.0037732336684136673,
+       "low": -0.001033766711060262,
+       "high": 0.00673160941848532
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 723,
+       "control": 7232,
+       "control_bought": 48
+      },
+      "interval": {
+       "estimate": 0.003808393578240645,
+       "low": 0.0015366106988082364,
+       "high": 0.005615082281653003
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 8,
+      "interval": {
+       "estimate": -0.09102605723291768,
+       "low": -0.16271335092773617,
+       "high": -0.019338763538099185
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    }
+   ]
+  },
+  "S1": {
+   "as_expected": true,
+   "readings": [
+    {
+     "campaign": "S1-1",
+     "number": 1,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 186,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": {
+       "estimate": 0.005771083671891302,
+       "low": 0.0010909136019683196,
+       "high": 0.008647291143918129
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 186,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 1,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S1-2",
+     "number": 2,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 190,
+       "control": 1808,
+       "control_bought": 13
+      },
+      "interval": {
+       "estimate": 0.00378985471669551,
+       "low": -0.001485794074756402,
+       "high": 0.00720634054674729
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 2,
+      "buyers": {
+       "emailed": 34608,
+       "emailed_bought": 376,
+       "control": 3616,
+       "control_bought": 22
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 2,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S1-3",
+     "number": 3,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 181,
+       "control": 1808,
+       "control_bought": 15
+      },
+      "interval": {
+       "estimate": 0.0021635490694258616,
+       "low": -0.0033667345943176183,
+       "high": 0.005809568157902039
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 3,
+      "buyers": {
+       "emailed": 51912,
+       "emailed_bought": 557,
+       "control": 5424,
+       "control_bought": 37
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 3,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S1-4",
+     "number": 4,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 179,
+       "control": 1808,
+       "control_bought": 10
+      },
+      "interval": {
+       "estimate": 0.004813455582421989,
+       "low": -1.535972760829951e-05,
+       "high": 0.007812498961743115
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 736,
+       "control": 7232,
+       "control_bought": 47
+      },
+      "interval": {
+       "estimate": 0.0041344857601086655,
+       "low": 0.0018786781072986443,
+       "high": 0.005926725359650112
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 4,
+      "interval": {
+       "estimate": -0.0701649407625839,
+       "low": -0.16018013850246465,
+       "high": 0.019850256977296865
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S1-5",
+     "number": 5,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 101,
+       "control": 1808,
+       "control_bought": 5
+      },
+      "interval": {
+       "estimate": 0.0030713140140496446,
+       "low": -0.0007619353010045148,
+       "high": 0.0050887625684484655
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 651,
+       "control": 7232,
+       "control_bought": 43
+      },
+      "interval": {
+       "estimate": 0.003459543345648251,
+       "low": 0.0012929501305893663,
+       "high": 0.0051606489134742245
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 5,
+      "interval": {
+       "estimate": -0.07551284888858886,
+       "low": -0.15381899605297872,
+       "high": 0.002793298275800979
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S1-6",
+     "number": 6,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 88,
+       "control": 1808,
+       "control_bought": 11
+      },
+      "interval": {
+       "estimate": -0.0009985414390861593,
+       "low": -0.005870980717608311,
+       "high": 0.0019309563139870102
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 549,
+       "control": 7232,
+       "control_bought": 41
+      },
+      "interval": {
+       "estimate": 0.002262444306702834,
+       "low": 0.00015272943469610539,
+       "high": 0.0039014566932784904
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 6,
+      "interval": {
+       "estimate": -0.09625322951229924,
+       "low": -0.1678991034777656,
+       "high": -0.024607355546832896
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S1-7",
+     "number": 7,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 87,
+       "control": 1808,
+       "control_bought": 6
+      },
+      "interval": {
+       "estimate": 0.0017091551802437622,
+       "low": -0.002307605845147943,
+       "high": 0.003852900516480817
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 455,
+       "control": 7232,
+       "control_bought": 32
+      },
+      "interval": {
+       "estimate": 0.002148845834407309,
+       "low": 0.0002450176147665783,
+       "high": 0.0035832551214795743
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 7,
+      "interval": {
+       "estimate": -0.0923331419538346,
+       "low": -0.15520668753348935,
+       "high": -0.02945959637417986
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S1-8",
+     "number": 8,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 102,
+       "control": 1808,
+       "control_bought": 15
+      },
+      "interval": {
+       "estimate": -0.0024018693309439945,
+       "low": -0.007848582701522281,
+       "high": 0.0010935926377301382
+      }
+     },
+     "lift": {
+      "status": "alert",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 378,
+       "control": 7232,
+       "control_bought": 37
+      },
+      "interval": {
+       "estimate": 0.00034501460606581325,
+       "low": -0.0016519284257588357,
+       "high": 0.0018611438382455017
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 8,
+      "interval": {
+       "estimate": -0.10021585323895647,
+       "low": -0.15767649658112548,
+       "high": -0.04275520989678748
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": [
+      "lift"
+     ]
+    }
+   ]
+  },
+  "S2": {
+   "as_expected": true,
+   "readings": [
+    {
+     "campaign": "S2-1",
+     "number": 1,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 192,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": {
+       "estimate": 0.006117824309894076,
+       "low": 0.001430158388774281,
+       "high": 0.009007951974064716
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 192,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 1,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S2-2",
+     "number": 2,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 181,
+       "control": 1808,
+       "control_bought": 8
+      },
+      "interval": {
+       "estimate": 0.006035230485355066,
+       "low": 0.0015263720000846751,
+       "high": 0.008756962053239035
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 2,
+      "buyers": {
+       "emailed": 34608,
+       "emailed_bought": 373,
+       "control": 3616,
+       "control_bought": 17
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 2,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S2-3",
+     "number": 3,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 155,
+       "control": 1808,
+       "control_bought": 11
+      },
+      "interval": {
+       "estimate": 0.00287339568527815,
+       "low": -0.0020778432471767316,
+       "high": 0.005955880322552502
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 3,
+      "buyers": {
+       "emailed": 51912,
+       "emailed_bought": 528,
+       "control": 5424,
+       "control_bought": 28
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 3,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S2-4",
+     "number": 4,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 192,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": {
+       "estimate": 0.006117824309894076,
+       "low": 0.001430158388774281,
+       "high": 0.009007951974064716
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 720,
+       "control": 7232,
+       "control_bought": 37
+      },
+      "interval": {
+       "estimate": 0.005286068697605342,
+       "low": 0.0032253197272765193,
+       "high": 0.006892121518219523
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 4,
+      "interval": {
+       "estimate": -0.0376742620382417,
+       "low": -0.12135416815934924,
+       "high": 0.04600564408286584
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S2-5",
+     "number": 5,
+     "counts": {
+      "customers": 64000,
+      "control": 6373,
+      "emailed": 17288,
+      "control_would_email": 1929,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17288,
+       "emailed_bought": 180,
+       "control": 1929,
+       "control_bought": 18
+      },
+      "interval": {
+       "estimate": 0.0010805866473602797,
+       "low": -0.004471955468854177,
+       "high": 0.004867868865496564
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69200,
+       "emailed_bought": 708,
+       "control": 7353,
+       "control_bought": 46
+      },
+      "interval": {
+       "estimate": 0.003975263920431989,
+       "low": 0.0017751736785117968,
+       "high": 0.005720264266975337
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 5,
+      "interval": {
+       "estimate": -0.07232665053253251,
+       "low": -0.15506009584618363,
+       "high": 0.010406794781118625
+      }
+     },
+     "drift": {
+      "status": "look",
+      "psi": {
+       "recency": 9.652589067825714e-05,
+       "history": 0.011582309161185262,
+       "mens": 1.3511487033091952e-06,
+       "womens": 7.986916997674816e-06,
+       "newbie": 0.1671115492939313,
+       "zip_code": 0.00015646845390943664,
+       "channel": 0.20779055585559197,
+       "score": 0.06266373842465787
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "look",
+       "zip_code": "ok",
+       "channel": "look",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S2-6",
+     "number": 6,
+     "counts": {
+      "customers": 64000,
+      "control": 6373,
+      "emailed": 17288,
+      "control_would_email": 1929,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17288,
+       "emailed_bought": 191,
+       "control": 1929,
+       "control_bought": 8
+      },
+      "interval": {
+       "estimate": 0.006900899325403994,
+       "low": 0.002630784408463334,
+       "high": 0.009540826914163279
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69184,
+       "emailed_bought": 718,
+       "control": 7474,
+       "control_bought": 46
+      },
+      "interval": {
+       "estimate": 0.004223452588152031,
+       "low": 0.0020531515723196552,
+       "high": 0.005948330578415739
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 6,
+      "interval": {
+       "estimate": -0.0596286774735571,
+       "low": -0.1331481203592761,
+       "high": 0.013890765412161873
+      }
+     },
+     "drift": {
+      "status": "look",
+      "psi": {
+       "recency": 9.652589067825714e-05,
+       "history": 0.011582309161185262,
+       "mens": 1.3511487033091952e-06,
+       "womens": 7.986916997674816e-06,
+       "newbie": 0.1671115492939313,
+       "zip_code": 0.00015646845390943664,
+       "channel": 0.20779055585559197,
+       "score": 0.06266373842465787
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "look",
+       "zip_code": "ok",
+       "channel": "look",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S2-7",
+     "number": 7,
+     "counts": {
+      "customers": 64000,
+      "control": 6373,
+      "emailed": 17288,
+      "control_would_email": 1929,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17288,
+       "emailed_bought": 187,
+       "control": 1929,
+       "control_bought": 16
+      },
+      "interval": {
+       "estimate": 0.002522298419433624,
+       "low": -0.002811845297848955,
+       "high": 0.006109029725414626
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69168,
+       "emailed_bought": 750,
+       "control": 7595,
+       "control_bought": 51
+      },
+      "interval": {
+       "estimate": 0.004128220426985686,
+       "low": 0.0018976180464599056,
+       "high": 0.005920161262976722
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 7,
+      "interval": {
+       "estimate": -0.06274712382448944,
+       "low": -0.12837063806118165,
+       "high": 0.0028763904122027645
+      }
+     },
+     "drift": {
+      "status": "look",
+      "psi": {
+       "recency": 9.652589067825714e-05,
+       "history": 0.011582309161185262,
+       "mens": 1.3511487033091952e-06,
+       "womens": 7.986916997674816e-06,
+       "newbie": 0.1671115492939313,
+       "zip_code": 0.00015646845390943664,
+       "channel": 0.20779055585559197,
+       "score": 0.06266373842465787
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "look",
+       "zip_code": "ok",
+       "channel": "look",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S2-8",
+     "number": 8,
+     "counts": {
+      "customers": 64000,
+      "control": 6373,
+      "emailed": 17288,
+      "control_would_email": 1929,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17288,
+       "emailed_bought": 214,
+       "control": 1929,
+       "control_bought": 12
+      },
+      "interval": {
+       "estimate": 0.006157688645671932,
+       "low": 0.0012854219909580406,
+       "high": 0.009346060692155827
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69152,
+       "emailed_bought": 772,
+       "control": 7716,
+       "control_bought": 54
+      },
+      "interval": {
+       "estimate": 0.004165368259467457,
+       "low": 0.0019135000176232174,
+       "high": 0.00598619310029405
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 8,
+      "interval": {
+       "estimate": -0.04376073359431415,
+       "low": -0.10224522350688074,
+       "high": 0.014723756318252443
+      }
+     },
+     "drift": {
+      "status": "look",
+      "psi": {
+       "recency": 9.652589067825714e-05,
+       "history": 0.011582309161185262,
+       "mens": 1.3511487033091952e-06,
+       "womens": 7.986916997674816e-06,
+       "newbie": 0.1671115492939313,
+       "zip_code": 0.00015646845390943664,
+       "channel": 0.20779055585559197,
+       "score": 0.06266373842465787
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "look",
+       "zip_code": "ok",
+       "channel": "look",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    }
+   ]
+  },
+  "S3": {
+   "as_expected": true,
+   "readings": [
+    {
+     "campaign": "S3-1",
+     "number": 1,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 209,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": {
+       "estimate": 0.007100256117568601,
+       "low": 0.0023913961892953056,
+       "high": 0.010029333152799866
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 209,
+       "control": 1808,
+       "control_bought": 9
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 1,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S3-2",
+     "number": 2,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 145,
+       "control": 1808,
+       "control_bought": 10
+      },
+      "interval": {
+       "estimate": 0.0028485919670729366,
+       "low": -0.0019389841675927118,
+       "high": 0.005770123247652487
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 2,
+      "buyers": {
+       "emailed": 34608,
+       "emailed_bought": 354,
+       "control": 3616,
+       "control_bought": 19
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 2,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S3-3",
+     "number": 3,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 191,
+       "control": 1808,
+       "control_bought": 13
+      },
+      "interval": {
+       "estimate": 0.003847644823029306,
+       "low": -0.0014291131933410533,
+       "high": 0.0072660870689211276
+      }
+     },
+     "lift": {
+      "status": "not enough campaigns yet",
+      "campaigns": 3,
+      "buyers": {
+       "emailed": 51912,
+       "emailed_bought": 545,
+       "control": 5424,
+       "control_bought": 32
+      },
+      "interval": null
+     },
+     "profit": {
+      "status": "not enough campaigns yet",
+      "campaigns": 3,
+      "interval": null
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S3-4",
+     "number": 4,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [],
+     "left_out": [],
+     "lift_one": {
+      "status": "ok",
+      "campaigns": 1,
+      "buyers": {
+       "emailed": 17304,
+       "emailed_bought": 168,
+       "control": 1808,
+       "control_bought": 12
+      },
+      "interval": {
+       "estimate": 0.003071569722484749,
+       "low": -0.0020399834613900117,
+       "high": 0.006315227420009093
+      }
+     },
+     "lift": {
+      "status": "ok",
+      "campaigns": 4,
+      "buyers": {
+       "emailed": 69216,
+       "emailed_bought": 713,
+       "control": 7232,
+       "control_bought": 44
+      },
+      "interval": {
+       "estimate": 0.0042170156575388985,
+       "low": 0.002020685636786443,
+       "high": 0.005950904317296962
+      }
+     },
+     "profit": {
+      "status": "ok",
+      "campaigns": 4,
+      "interval": {
+       "estimate": -0.029047577942488134,
+       "low": -0.10551607821642608,
+       "high": 0.047420922331449816
+      }
+     },
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": []
+    },
+    {
+     "campaign": "S3-5",
+     "number": 5,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [
+      {
+       "name": "control_emailed",
+       "detail": "632 of 6,320 control customers were emailed"
+      }
+     ],
+     "left_out": [
+      "S3-5"
+     ],
+     "lift_one": null,
+     "lift": null,
+     "profit": null,
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": [
+      "broken_experiment"
+     ]
+    },
+    {
+     "campaign": "S3-6",
+     "number": 6,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [
+      {
+       "name": "control_emailed",
+       "detail": "632 of 6,320 control customers were emailed"
+      }
+     ],
+     "left_out": [
+      "S3-5",
+      "S3-6"
+     ],
+     "lift_one": null,
+     "lift": null,
+     "profit": null,
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": [
+      "broken_experiment"
+     ]
+    },
+    {
+     "campaign": "S3-7",
+     "number": 7,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [
+      {
+       "name": "control_emailed",
+       "detail": "632 of 6,320 control customers were emailed"
+      }
+     ],
+     "left_out": [
+      "S3-5",
+      "S3-6",
+      "S3-7"
+     ],
+     "lift_one": null,
+     "lift": null,
+     "profit": null,
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": [
+      "broken_experiment"
+     ]
+    },
+    {
+     "campaign": "S3-8",
+     "number": 8,
+     "counts": {
+      "customers": 64000,
+      "control": 6320,
+      "emailed": 17304,
+      "control_would_email": 1808,
+      "on_the_list_not_sent": 0,
+      "wrong_email_sent": 0
+     },
+     "problems": [
+      {
+       "name": "control_emailed",
+       "detail": "632 of 6,320 control customers were emailed"
+      }
+     ],
+     "left_out": [
+      "S3-5",
+      "S3-6",
+      "S3-7",
+      "S3-8"
+     ],
+     "lift_one": null,
+     "lift": null,
+     "profit": null,
+     "drift": {
+      "status": "ok",
+      "psi": {
+       "recency": 0.0,
+       "history": 0.0,
+       "mens": 0.0,
+       "womens": 0.0,
+       "newbie": 0.0,
+       "zip_code": 0.0,
+       "channel": 0.0,
+       "score": 0.0
+      },
+      "statuses": {
+       "recency": "ok",
+       "history": "ok",
+       "mens": "ok",
+       "womens": "ok",
+       "newbie": "ok",
+       "zip_code": "ok",
+       "channel": "ok",
+       "score": "ok"
+      }
+     },
+     "alerts": [
+      "broken_experiment"
+     ]
+    }
+   ]
+  }
+ }
+}

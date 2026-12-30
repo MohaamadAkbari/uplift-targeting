@@ -1,4 +1,4 @@
-# Keeps the CI actions up to date with one grouped pull request a month.
+# Once a month: one grouped pull request for the CI actions, and one for the container's base image (D142).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,3 +8,11 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      # Security updates of the same Python only: requirements-serve.txt was made for 3.13
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
