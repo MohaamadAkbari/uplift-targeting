@@ -1,5 +1,6 @@
 """The documents written by hand: their numbers come from a report, their links work, and they stay short."""
 
+import json
 import re
 from pathlib import Path
 
@@ -19,8 +20,10 @@ EXPLAINED = {
     "docs/iteration_plan.md": {
         "1.2": "worked out in the sentence: 30% / (30% - 5%)",
     },
+    "docs/writeup.md": {},
+    "README.md": {"3.10": "the oldest Python that works, from pyproject.toml"},
 }
-LONGEST = {"docs/iteration_plan.md": 1_000}  # words: two pages
+LONGEST = {"docs/iteration_plan.md": 1_000, "docs/writeup.md": 850, "README.md": 1_200}  # words: about two pages
 
 
 def plain(text):
@@ -65,3 +68,50 @@ def test_a_changed_digit_would_be_noticed():
     for right, wrong in (("460,000", "461,000"), ("0.4%", "0.6%"), ("9,600", "9,700"), ("82%", "87%")):
         assert right in text and wrong in figures(text.replace(right, wrong)) and not known(wrong)
     assert not known("60,000") and not known("4%") and not known("0.9")  # parts of longer numbers
+
+
+# --- the verdict ------------------------------------------------------------------------------------------------------
+
+
+def money(numbers, digits):
+    """[0.0195, -0.0146, 0.0560] as the documents write it: the estimate without its sign, and the interval."""
+    estimate, *ends = (f"{'−' if number < 0 else '+'}${abs(number):.{digits}f}" for number in numbers)
+    return estimate, f"[{ends[0]}, {ends[1]}]"
+
+
+def one_line(name):
+    return " ".join((ROOT / name).read_text().replace("> ", "").replace("**", "").split())
+
+
+@pytest.mark.parametrize("name", ["README.md", "docs/writeup.md", "docs/model_card.md"])
+def test_the_verdict_is_quoted_with_everything_that_belongs_to_it(name):
+    """D116: the interval, "no evidence of a difference" and random targeting, straight from the judge's numbers."""
+    judged = json.loads((ROOT / "reports" / "evaluation.json").read_text())["main"]["profit"]["AIPW"]["differences"]
+    estimate, interval = money(judged["response"], 4)
+    against_random = " ".join(money(judged["random"], 3))
+    text = one_line(name)
+    start = text.index(estimate[1:])  # the documents write "$0.0195 per customer above"
+    assert "above" in text[start : start + 40]
+    quoted = text[start : start + 420]
+    assert interval in quoted and "no evidence of a difference" in quoted and against_random in quoted.replace("(", "")
+
+
+@pytest.mark.parametrize("name", ["README.md", "docs/writeup.md"])
+def test_choosing_the_email_is_quoted_as_no_evidence(name):
+    """D128."""
+    saved = json.loads((ROOT / "reports" / "decision_policy.json").read_text())["per_email"]["AIPW"]["differences"]
+    estimate, interval = money(saved["same_random"], 3)
+    before, _, after = one_line(name).partition(estimate)
+    assert interval in after[:45] and "o evidence that choosing" in before[-160:]
+
+
+def test_the_failure_comes_first():
+    first = (ROOT / "docs" / "writeup.md").read_text().split("\n\n")[1]
+    assert first.startswith("**The verdict is FAIL.**")
+    top = (ROOT / "README.md").read_text().split("\n## ")[0].split("</div>")[1].strip()
+    assert top.startswith("**The targeting model failed its test.**")
+
+
+def test_an_ai_assistants_part_is_said():
+    assert "An AI assistant, Claude, played" in one_line("docs/writeup.md")
+    assert "An AI assistant, Claude, played" in one_line("README.md")

@@ -372,3 +372,10 @@ Agreed with the owner on 29 December 2026, before any scenario ran. The engineer
 | ID | Decision | Rationale | Alternatives considered | Status |
 | --- | --- | --- | --- | --- |
 | D169 | **The next campaign keeps 9,600 emails in each group, as a one-time exception to the budget.** The two groups are 33% of the customers outside the control group, where the limit is 30% (D11). Corrects D162, which said that the campaign fits the budget | It drops a useless discount 82% of the time instead of 77%, for about $192 more in emails | 8,640 in each group, inside the budget | Accepted (owner, 31 Dec 2026) |
+
+### During the build (step 4)
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D170 | **The write-up, the README and L17 say that one AI assistant played the manager and the engineer,** and that this isn't an independent review | A reader who trusts the reviews should know who wrote them | Say it in the write-up only | Accepted |
+| D171 | **The empty `notebooks/` folder goes, with the Jupyter packages that only it needed** | No result came from a notebook | Keep them for later | Accepted |

@@ -33,5 +33,3 @@ pinned in `pyproject.toml` (D89): change it only with a new decision. `make inst
   scored once, at the end.
 - **Tests run without the data.** Unit tests use small synthetic frames. Anything that needs the real data is marked
   `@pytest.mark.slow` and is skipped in CI.
-- **Notebooks explore; `src/` decides.** Logic that a result depends on moves from a notebook into the package, with
-  a test. Notebooks are numbered (`01_eda.ipynb`, `02_…`) and committed executed.

@@ -61,7 +61,7 @@ beside it (D04).
 ## 6. Scope and limits
 
 The system is built on the Hillstrom campaign. Criteo's 14 million ad records test whether it scales, judged on
-purchases, because they have no spend (D10). In production, 10% of customers never get the email, so we can measure
+purchases, because they have no spend (D10; cut later, D101). In production, 10% of customers never get the email, so we can measure
 real lift every campaign (D11). Deployment is local Docker, with no cloud (D12). Profit counts only the two weeks
 after the email; unsubscribes and long-term effects are not observed (D13). Out of scope: email content, send times,
 other channels and lifetime value (D14). Full list: [limitations](limitations.md).

@@ -15,7 +15,7 @@ docker compose up        # the API on http://127.0.0.1:8000/docs
 ```
 
 The batch job starts too, says that the model and the data are missing, and stops. The API needs neither. To give the job what
-it needs (with the Python set-up from the [README](../README.md#getting-started)):
+it needs (with the Python set-up from the [README](../README.md#reproduce-it)):
 
 ```bash
 make data                # Hillstrom, checked by SHA-256
