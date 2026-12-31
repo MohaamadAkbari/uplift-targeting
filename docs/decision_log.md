@@ -366,3 +366,9 @@ Agreed with the owner on 29 December 2026, before any scenario ran. The engineer
 | D166 | **The failed policy isn't tested live, and no new model is fitted on this data** (applies D115) | A gain of $0.02 per customer needs about 460,000 customers in each group | A smaller test that would most likely settle nothing | Accepted |
 | D167 | **`make reproduce` rebuilds every committed result that can be rebuilt and compares it with git.** Charts are compared through their numbers | From a clean copy, everything rebuilt exactly, but only in the right order. Chart files differ between computers, and that blocked the next command | List the commands in the README; commit no charts | Accepted |
 | D168 | **`v1.0.0` ends the project.** What isn't done goes into the iteration plan | The plan's hours are nearly used, and more work on this data can't change the verdict | A Phase 11 | Accepted |
+
+### During the build (step 2)
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D169 | **The next campaign keeps 9,600 emails in each group, as a one-time exception to the budget.** The two groups are 33% of the customers outside the control group, where the limit is 30% (D11). Corrects D162, which said that the campaign fits the budget | It drops a useless discount 82% of the time instead of 77%, for about $192 more in emails | 8,640 in each group, inside the budget | Accepted (owner, 31 Dec 2026) |

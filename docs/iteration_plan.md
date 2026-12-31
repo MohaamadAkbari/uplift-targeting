@@ -20,7 +20,7 @@ times as many purchases. That is 1.5 times here, and it would be 1.2 times with 
 | Email without the discount, half men's and half women's | 9,600 |
 | No email, with the permanent control group in it | 44,800 |
 
-The 19,200 emails are a one-time exception to the budget: 33% of the customers outside the control group, where the limit is 30%.
+The 19,200 emails are a one-time exception to the budget (D169): 33% of the customers outside the control group, where the limit is 30%.
 Staying inside it means 8,640 in each group, and a 77% chance of dropping a useless discount instead of 82%.
 
 **The rule was fixed before the campaign (D163):** the purchase rate with the discount, minus 1.5 times the rate without it, with a 95%
