@@ -41,6 +41,7 @@ FACTS = Facts(
     rate_emailed=456 / 42_694,
     rate_mens=267 / 21_307,
     rate_womens=189 / 21_387,
+    spend_none=0.65278937,
     spend_emailed=1.24958542,
     variance_none=12.085206,
     variance_discount=10.871603,
@@ -79,6 +80,12 @@ def test_the_reports_other_numbers_by_hand(made):
     assert made.profit_settles == pytest.approx(0.540, abs=0.001)
     assert made.email_shown == pytest.approx(lift_chances(9_600, FACTS.rate_emailed, 44_800, FACTS.rate_none)[0])
     assert made.email_shown > 0.99
+    # 30% of $0.5968 more spend, less the email; sqrt(24.46/9,600 + 12.09/44,800) = $0.0531, times 2.80
+    assert made.email_profit == pytest.approx(0.0790, abs=1e-4)
+    assert made.email_profit_seen == pytest.approx(0.1487, abs=1e-4)
+    assert made.email_profit_campaigns == 4
+    assert made.budget_per_group == 0.30 * 57_600 / 2 == 8_640
+    assert made.budget_drops == pytest.approx(0.773, abs=0.001)
     assert made.mens_shown == pytest.approx(0.702, abs=0.001)
 
 
@@ -130,6 +137,7 @@ def test_facts_are_averages_and_spreads_of_whole_groups():
     assert facts.rate_none == pytest.approx(frame.loc[~frame["emailed"], "conversion"].mean())
     assert facts.rate_mens == pytest.approx(frame.loc[frame["arm"] == "Mens E-Mail", "conversion"].mean())
     assert facts.rate_womens == pytest.approx(frame.loc[frame["arm"] == "Womens E-Mail", "conversion"].mean())
+    assert facts.spend_none == pytest.approx(frame.loc[~frame["emailed"], "spend"].mean())
     assert facts.spend_emailed == pytest.approx(emailed["spend"].mean())
     assert facts.variance_discount == pytest.approx((0.2 * emailed["spend"]).var(ddof=0))
     assert facts.variance_full == pytest.approx((0.3 * emailed["spend"]).var(ddof=0))
@@ -221,6 +229,28 @@ def test_the_report_says_first_that_nothing_was_run(made):
 
 def test_the_committed_report_is_the_one_these_figures_give(made):
     assert (ROOT / "reports" / "test_design.md").read_text() == build_report(made, ECON)
+
+
+def test_the_iteration_plan_says_what_the_design_found(made):
+    """Its numbers are typed by hand. One that is wrong, but right somewhere else, passes test_documents.py."""
+    plan = " ".join((ROOT / "docs" / "iteration_plan.md").read_text().split())
+    small, today, large = made.controls
+    for sentence in (
+        f"with the discount, half men's and half women's | {made.per_group:,} |",
+        f"In 2008 it earned ${made.email_profit:.3f} per customer.",
+        f"Seeing that takes about {made.email_profit_campaigns} such campaigns",
+        f"drops a useless discount {made.discount[1.0][DROP]:.0%} of the time",
+        f"{made.budget_per_group:,} in each group, and a {made.budget_drops:.0%} chance",
+        f"doubles purchases {made.discount[2.0][KEEP]:.0%} of the time",
+        f"At {design.MULTIPLES[1]} times, it settles nothing {made.discount[1.25][NOT_SETTLED]:.0%} of the time",
+        f"a working email {today.missed_by_four:.1%} of the time, against {small.missed_by_four:.0%} with a 5% group",
+        f"20% would need {large.campaigns_for_profit} campaigns instead of {today.campaigns_for_profit} to detect",
+        f"finds a halved effect {made.weaker_halved:.0%} of the time",
+        f"flags a healthy email {made.weaker_healthy:.0%} of the time",
+        f"about {round(made.policy_customers, -4):,.0f} customers in each group",
+        f"better on average: {made.mens_shown:.0%} likely",
+    ):
+        assert sentence in plan
 
 
 def test_the_report_never_rounds_a_chance_to_certainty(made):

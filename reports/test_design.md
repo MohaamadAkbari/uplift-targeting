@@ -4,7 +4,7 @@
 
 *Built by `make test-design`, which stops if a number differs from the ones approved in the [Phase 10 brief](../docs/10_manager_brief_phase10.md). It uses only the averages and spreads of whole groups in the 2008 campaign: no customer, no score and no model. The economics are illustrative (D03).*
 
-- **Test the discount, not the targeting** (D162). One campaign inside the usual 30% budget settles it 82% of the time if the discount changes nothing, and 69% of the time if it doubles purchases. In between, often not.
+- **Test the discount, not the targeting** (D162). One campaign settles it 82% of the time if the discount changes nothing, and 69% of the time if it doubles purchases. In between, often not.
 - **Keep the control group at 10%** (D161).
 - **A slightly better targeting policy can't be tested** at this size: it takes about 460,000 customers in each group (D166).
 
@@ -17,6 +17,8 @@ The business keeps 30% of a basket without the discount and 20% with it. So the 
 | Email with the discount, half men's and half women's | 9,600 |
 | Email without the discount, half men's and half women's | 9,600 |
 | No email: the permanent control group and everyone else | 44,800 |
+
+**This is a little over the usual budget.** The 30% limit counts only customers outside the control group (D11), and 19,200 emails are 33% of them. Staying inside it means 8,640 in each group, and a 77% chance of dropping a useless discount instead of 82%.
 
 **The rule, fixed now (D163):** take the purchase rate with the discount, minus 1.5 times the rate without it, with a 95% interval.
 
@@ -35,7 +37,8 @@ How likely each answer is:
 
 - **Purchases decide, not profit.** Baskets vary so much that profit alone would show a useless discount to be worse only 54% of the time, against 82%. Profit and the average basket are shown beside the rule, because the rule assumes that baskets stay the same size.
 - **The same campaign shows whether the email works without a discount:** over 99% likely, if it is as good as the average email in 2008.
-- **And whether the men's email beats the women's:** 70% likely, if they differ as in 2008 (1.25% of customers bought, against 0.88%).
+- **Whether that email also pays takes longer.** One campaign can detect a profit of about $0.15 per customer, and in 2008 it earned $0.079. To detect that takes about 4 campaigns like this one, read together.
+- **It may also show whether the men's email beats the women's:** 70% likely, if they differ as in 2008 (1.25% of customers bought, against 0.88%).
 - The interval is the simple one. With about 100 buyers or more in each group, it is right as often as it should be. The monitor needs another one, because it compares with about 10 buyers.
 
 ## The permanent control group

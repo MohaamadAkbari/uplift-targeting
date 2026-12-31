@@ -57,8 +57,7 @@ def build_report(design: Design, econ: Economics) -> str:
         "in the "
         "2008 campaign: no customer, no score and no model. The economics are illustrative (D03).*",
         "",
-        "- **Test the discount, not the targeting** (D162). One campaign inside the usual "
-        f"{econ.budget_share:.0%} budget settles it "
+        "- **Test the discount, not the targeting** (D162). One campaign settles it "
         f"{_percent(settled[DROP])} of the time if the discount changes nothing, and "
         f"{_percent(design.discount[2.0][KEEP])} of the time if it doubles purchases. In between, often not.",
         f"- **Keep the control group at {econ.control_share:.0%}** (D161).",
@@ -80,6 +79,12 @@ def build_report(design: Design, econ: Economics) -> str:
                 ["No email: the permanent control group and everyone else", f"{rest:,}"],
             ],
         ),
+        "",
+        f"**This is a little over the usual budget.** The {econ.budget_share:.0%} limit counts only customers outside "
+        f"the control group (D11), and {2 * design.per_group:,} emails are "
+        f"{2 * design.per_group / (CUSTOMERS * (1 - econ.control_share)):.0%} of them. Staying inside it means "
+        f"{design.budget_per_group:,} in each group, and a {_percent(design.budget_drops)} chance of dropping a "
+        f"useless discount instead of {_percent(settled[DROP])}.",
         "",
         f"**The rule, fixed now (D163):** take the purchase rate with the discount, minus {design.break_even:g} times "
         f"the rate "
@@ -112,9 +117,11 @@ def build_report(design: Design, econ: Economics) -> str:
         f"- **The same campaign shows whether the email works without a discount:** {_percent(design.email_shown)} "
         f"likely, if it "
         "is as good as the average email in 2008.",
-        f"- **And whether the men's email beats the women's:** {_percent(design.mens_shown)} likely, if they differ "
-        f"as in 2008 "
-        f"({facts.rate_mens:.2%} of customers bought, against {facts.rate_womens:.2%}).",
+        f"- **Whether that email also pays takes longer.** One campaign can detect a profit of about "
+        f"${design.email_profit_seen:.2f} per customer, and in 2008 it earned ${design.email_profit:.3f}. To detect "
+        f"that takes about {design.email_profit_campaigns} campaigns like this one, read together.",
+        f"- **It may also show whether the men's email beats the women's:** {_percent(design.mens_shown)} likely, if "
+        f"they differ as in 2008 ({facts.rate_mens:.2%} of customers bought, against {facts.rate_womens:.2%}).",
         "- The interval is the simple one. With about 100 buyers or more in each group, it is right as often as it "
         "should be. The monitor needs another one, because it compares with about 10 buyers.",
         "",

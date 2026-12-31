@@ -59,7 +59,8 @@ class Facts:
     rate_emailed: float
     rate_mens: float
     rate_womens: float
-    spend_emailed: float  # mean spend, buyers or not
+    spend_none: float  # mean spend, buyers or not
+    spend_emailed: float
     variance_none: float  # of profit
     variance_discount: float  # emailed, with the discount
     variance_full: float  # emailed, without it
@@ -78,6 +79,7 @@ def read_facts(df: pd.DataFrame, econ: Economics) -> Facts:
         rate_emailed=float(bought[emailed].mean()),
         rate_mens=float(arms[EMAILS[0]]),
         rate_womens=float(arms[EMAILS[1]]),
+        spend_none=float(spend[~emailed].mean()),
         spend_emailed=float(spend[emailed].mean()),
         variance_none=float(np.var(customer_profit(spend[~emailed], False, econ))),
         variance_discount=float(np.var(customer_profit(spend[emailed], True, econ))),
@@ -201,8 +203,13 @@ class Design:
     break_even: float
     per_group: int
     discount: dict[float, dict[str, float]]
+    budget_per_group: int  # counting only customers outside the control group (D11)
+    budget_drops: float  # the chance that this smaller size drops a useless discount
     profit_settles: float  # the chance that profit alone shows a useless discount to be worse
-    email_shown: float
+    email_shown: float  # purchases, without the discount, against no email
+    email_profit: float  # what that email earned per customer in 2008
+    email_profit_seen: float  # the smallest profit that one campaign can detect
+    email_profit_campaigns: int  # campaigns like this one to detect what it earned in 2008
     mens_shown: float
     policy_customers: float
 
@@ -233,9 +240,12 @@ def make_design(facts: Facts, econ: Economics) -> Design:
     listed, compared = (WINDOW * size for size in group_sizes(econ.control_share, econ))
     none, effect = facts.rate_none, facts.effect
     n = round(econ.budget_share * CUSTOMERS / 2)
+    within = round(econ.budget_share * CUSTOMERS * (1 - econ.control_share) / 2)
     lost = econ.discount_rate * facts.spend_emailed  # what a useless discount costs, per emailed customer
     error = sqrt((facts.variance_discount + facts.variance_full) / n)
     emailed = econ.budget_share
+    earned = econ.margin_rate * (facts.spend_emailed - facts.spend_none) - econ.cost_per_contact
+    seen = _z_sum() * sqrt(facts.variance_full / n + facts.variance_none / (CUSTOMERS - 2 * n))
     return Design(
         facts=facts,
         controls=controls,
@@ -244,8 +254,13 @@ def make_design(facts: Facts, econ: Economics) -> Design:
         break_even=break_even(econ),
         per_group=n,
         discount={m: discount_chances(n, facts.rate_emailed, m, econ) for m in MULTIPLES},
+        budget_per_group=within,
+        budget_drops=discount_chances(within, facts.rate_emailed, 1.0, econ)[DROP],
         profit_settles=float(norm.sf(norm.ppf((1 + LEVEL) / 2) - lost / error)),
         email_shown=lift_chances(n, facts.rate_emailed, CUSTOMERS - 2 * n, none)[0],
+        email_profit=earned,
+        email_profit_seen=seen,
+        email_profit_campaigns=ceil((seen / earned) ** 2),
         mens_shown=lift_chances(n, facts.rate_mens, n, facts.rate_womens)[0],
         policy_customers=customers_per_group(
             POLICY_GAIN, emailed * facts.variance_discount + (1 - emailed) * facts.variance_none

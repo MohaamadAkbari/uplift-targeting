@@ -114,7 +114,8 @@ def test_every_alert_has_its_page():
 
 
 @pytest.mark.parametrize(
-    "name", ["docs/runbook.md", "docs/deployment.md", "docs/model_card.md", str(REPORT), "README.md"]
+    "name",
+    ["docs/runbook.md", "docs/deployment.md", "docs/model_card.md", "docs/iteration_plan.md", str(REPORT), "README.md"],
 )
 def test_links_lead_somewhere(name):
     path = ROOT / name
