@@ -352,3 +352,36 @@ Agreed with the owner on 29 December 2026, before any scenario ran. The engineer
 | D157 | **After a correction, the command names every later campaign whose reading is out of date,** and doesn't rewrite them by itself | Later readings pool the corrected campaign, and nothing said that they had changed | Rewrite them silently; forbid corrections | Accepted |
 | D158 | **The false-alarm rate is always quoted with its number of campaigns:** 2% in 8, 9% in 26, 19% in 52. The window stays at 4 | "About 2%" alone would mislead a weekly programme | A longer window, which finds a dead email later | Accepted |
 | D159 | **The scenarios are not run again** for the `send` alert, and the report says that it was added afterwards | In all 32 readings every email was sent as planned, so none of them changes. A rerun would weaken D151 | Rerun with a reason; add a fifth scenario | Accepted |
+
+## AA. Phase 10 brief ([`docs/10_manager_brief_phase10.md`](10_manager_brief_phase10.md))
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D160 | **Phase 9 closes when pull request 10 is merged,** with CI green in under 8 minutes, and D145, D146 and D156 approved. Pull request 11 uses `feature/phase10-release` | V1–V5 are fixed at `f304059`, and no saved number changed | — | Accepted |
+| D161 | **The permanent control group stays at 10%** (confirms D11) | Four campaigns together miss the average effect 0.4% of the time, against 10% with a 5% group. A 20% group gains almost nothing for the alert, and gives up about 10 purchases a campaign | 5%; 20%, which would detect $0.05 of profit in 12 campaigns instead of 22 | Accepted |
+| D162 | **The next campaign tests the discount,** on customers picked at random | The discount must raise purchases 1.5 times to pay for itself, and its effect was never measured (L6). One campaign within the 30% budget can answer that | Test the targeting policy again (D166); test the men's against the women's email only | Accepted (owner, 1 Jan 2027) |
+| D163 | **Its rule:** the purchase rate with the discount minus 1.5 times the rate without it, 95% interval. Below zero: drop the discount. Above zero: keep it. Not settled: drop it, because it is a cost that hasn't been shown to pay | Set before any such campaign exists. If the discount changes nothing, purchases settle it 81% of the time and profit only 53% | Decide on profit; keep the discount if it isn't settled; run until it is settled, which raises false answers | Accepted (owner, 1 Jan 2027) |
+| D164 | **"Weaker than expected" is designed and not built:** a flag when the pooled interval's upper end is below the effect measured in the last experiment | With 4 campaigns it finds a halved effect 85% of the time, and flags a healthy one 3% of the time. The lift alert can't do this: a halved effect is still an effect, and a larger control group makes that alert later (corrects review 09a) | Build it now, without a measured effect to compare with; a larger control group | Accepted |
+| D165 | **No bandit.** The iteration plan says why in one paragraph | Two emails, a two-week wait and few purchases per campaign leave little to adapt to | A simulated bandit | Accepted |
+| D166 | **The failed policy isn't tested live, and no new model is fitted on this data** (applies D115) | A gain of $0.02 per customer needs about 460,000 customers in each group | A smaller test that would most likely settle nothing | Accepted |
+| D167 | **`make reproduce` rebuilds every committed result that can be rebuilt and compares it with git.** Charts are compared through their numbers | From a clean copy, everything rebuilt exactly, but only in the right order. Chart files differ between computers, and that blocked the next command | List the commands in the README; commit no charts | Accepted |
+| D168 | **`v1.0.0` ends the project.** What isn't done goes into the iteration plan | The plan's hours are nearly used, and more work on this data can't change the verdict | A Phase 11 | Accepted |
+
+### During the build (step 2)
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D169 | **The next campaign keeps 9,600 emails in each group, as a one-time exception to the budget.** The two groups are 33% of the customers outside the control group, where the limit is 30% (D11). Corrects D162, which said that the campaign fits the budget | It drops a useless discount 82% of the time instead of 77%, for about $192 more in emails | 8,640 in each group, inside the budget | Accepted (owner, 31 Dec 2026) |
+
+### During the build (step 4)
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D170 | **The write-up, the README and L17 say that one AI assistant played the manager and the engineer,** and that this isn't an independent review | A reader who trusts the reviews should know who wrote them | Say it in the write-up only | Accepted |
+| D171 | **The empty `notebooks/` folder goes, with the Jupyter packages that only it needed** | No result came from a notebook | Keep them for later | Accepted |
+
+### During the build (step 5)
+
+| ID | Decision | Rationale | Alternatives considered | Status |
+| --- | --- | --- | --- | --- |
+| D172 | **The official scores are checked with the code of their time,** at commit `e0ca1f3`, and CONTRIBUTING.md says how. Corrects the brief's step 3, which sent readers to `make uplift-verify` | It refuses to run on today's code, which is right. And the recorded commit `74e84b4` came before the scores file, so the check can't run there either. Tried on Linux: 6 of 64,000 scores differ, in the last digit, and the chosen models and the 30% list are the same | Let it run on changed code: it would no longer check the official run | Accepted |

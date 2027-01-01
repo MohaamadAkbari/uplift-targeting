@@ -1,6 +1,6 @@
 # Model card: uplift targeting scores
 
-*Phase 9 · 29 December 2026 · Numbers from [reports/evaluation.md](../reports/evaluation.md)*
+*Phase 10 · 31 December 2026 · Numbers from [reports/evaluation.md](../reports/evaluation.md)*
 
 > **This model failed its test. Don't use it to choose customers for profit.** At a 30% budget its estimated
 > profit is $0.0195 per customer above a response model's, with a 95% interval of [−$0.0146, +$0.0560]: no evidence of a difference. It can't be
@@ -72,6 +72,7 @@ The full list is in [limitations.md](limitations.md). These matter most here:
 ## Before anyone uses something like this
 
 1. Replace the illustrative economics with real ones.
-2. Test on many more customers: about 400,000 to see a gain of $0.02 per customer, if they are like these.
-3. Look for features that say more about how customers react.
-4. Keep a random control group, so that the real gain is measured (D11).
+2. Find out whether the discount pays, on customers picked at random ([iteration plan](iteration_plan.md)).
+3. Test on many more customers: about 400,000 to see a gain of $0.02 per customer, if they are like these.
+4. Look for features that say more about how customers react.
+5. Keep a random control group, so that the real gain is measured (D11).

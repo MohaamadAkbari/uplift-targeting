@@ -29,9 +29,24 @@ pinned in `pyproject.toml` (D89): change it only with a new decision. `make inst
 - **No numbers without a decision.** Economic values live in [`configs/economics.yaml`](configs/economics.yaml) and
   every choice that shapes results goes in the [decision log](docs/decision_log.md). Larger ones get an ADR in
   [`docs/decisions/`](docs/decisions/), starting from the template.
-- **Fixed seeds and locked splits.** Every split and model takes an explicit `random_state`; the test split is
-  scored once, at the end.
+- **Fixed seeds and one judging run.** Every split and model takes an explicit seed. There is no test split (L5): the official
+  scores were judged once, and that result doesn't change.
 - **Tests run without the data.** Unit tests use small synthetic frames. Anything that needs the real data is marked
   `@pytest.mark.slow` and is skipped in CI.
-- **Notebooks explore; `src/` decides.** Logic that a result depends on moves from a notebook into the package, with
-  a test. Notebooks are numbered (`01_eda.ipynb`, `02_…`) and committed executed.
+
+## Check the official scores
+
+`make uplift-verify` rebuilds one of the five seeds and compares its hash with the recorded one. It refuses to run when the code has
+changed since the official run, so it needs the code of that time, in a folder of its own:
+
+```bash
+git worktree add ../uplift-verify e0ca1f3 && cd ../uplift-verify
+python -m venv .venv && source .venv/bin/activate
+make install-uplift && make uplift-verify
+```
+
+The hash matches only on a Mac like the one of the official run. Seed 0 was rebuilt on Linux with the same library versions: 6 of the
+64,000 scores differ, each in its last digit (2 × 10⁻¹⁶), so the check fails there. The chosen models are the same, and so is every
+customer on the 30% list (D172).
+
+Afterwards, go back to this folder and run `git worktree remove --force ../uplift-verify`.

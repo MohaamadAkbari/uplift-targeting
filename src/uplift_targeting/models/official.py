@@ -205,7 +205,7 @@ def verify(
 ) -> None:
     """Rebuild seed 0 in a temporary folder, and compare its hash with the recorded one. Changes no file.
 
-    It is for the official run's own code: after a later change under CODE, check out the recorded commit first.
+    It is for the official run's own code. After a later change under CODE it refuses: CONTRIBUTING.md says what to do.
     """
     root = Path(root)
     if not (root / SCORES).exists():
@@ -213,7 +213,10 @@ def verify(
     check_package(root)
     commit = yaml.safe_load((root / SCORES).read_text())["commit"]
     if _git(root, "diff", "--quiet", commit, "--", *CODE).returncode != 0:
-        raise OfficialRunError(f"the code has changed since the official run ({commit[:7]}): this isn't the same run")
+        raise OfficialRunError(
+            f"the code has changed since the official run ({commit[:7]}), so this isn't the same run. "
+            "CONTRIBUTING.md says how to check the scores with the code of that time"
+        )
     check_freeze(root / ADR, root / FREEZE)
     df = load_data(root)
     folds = _checked_folds(root, df)[0]

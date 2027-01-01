@@ -10,6 +10,3 @@ Makefile text eol=lf
 *.jpg binary
 *.pdf binary
 *.parquet binary
-
-# Show notebooks as Jupyter in GitHub's language stats
-*.ipynb linguist-language=Jupyter\ Notebook

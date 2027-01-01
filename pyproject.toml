@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "uplift-targeting"
-version = "0.1.0"
+version = "1.0.0"
 description = "Retention campaign targeting with uplift modelling: CATE estimation, Qini/AUUC evaluation and budget-constrained targeting."
 readme = "README.md"
 license = "MIT"
@@ -36,9 +36,6 @@ dev = [
     "pytest-xdist[psutil]>=3.6",  # runs the tests in parallel (D142); psutil counts every core on every Python
     "ruff>=0.8",
     "pre-commit>=3.7",
-    "jupyter",
-    "nbconvert>=7",
-    "ipykernel",
     "httpx>=0.27",  # the API tests' client
 ]
 uplift = [
@@ -76,6 +73,3 @@ extend-exclude = ["working-notes"]
 [tool.ruff.lint]
 # E/F: errors · I: import order · B: likely bugs · UP: modern syntax · SIM: simpler code · NPY: numpy pitfalls
 select = ["E", "F", "I", "B", "UP", "SIM", "NPY"]
-
-[tool.ruff.lint.per-file-ignores]
-"notebooks/*" = ["E402"]   # imports after a markdown cell are normal in notebooks
