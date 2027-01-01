@@ -64,7 +64,7 @@ STEPS = (
 
 # Every other committed result, and why it isn't rebuilt here
 NOT_HERE = {
-    "configs/scores.yaml": "the official scores take over half an hour. `make uplift-verify` rebuilds one seed of five",
+    "configs/scores.yaml": "the official scores take over half an hour. CONTRIBUTING.md shows how to check one seed",
     "reports/experiments.md": "it needs the official scores, which aren't committed",
     "reports/evaluation.json": "the judging run happened once (D54)",
     "reports/decision_policy.json": "the decision layer's run happened once (D124)",

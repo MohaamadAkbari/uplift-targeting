@@ -99,10 +99,6 @@ def test_without_a_run_there_is_no_report(tmp_path):
 # --- the runbook ------------------------------------------------------------------------------------------------------
 
 
-def anchor(title):
-    return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
-
-
 def test_every_alert_has_its_page():
     for name, title in (
         ("broken_experiment", "Broken experiment"),
@@ -111,29 +107,3 @@ def test_every_alert_has_its_page():
         ("drift", "Drift"),
     ):
         assert f"`{name}`" in RUNBOOK and f"\n## {title}\n" in RUNBOOK
-
-
-@pytest.mark.parametrize(
-    "name",
-    [
-        "docs/runbook.md",
-        "docs/deployment.md",
-        "docs/model_card.md",
-        "docs/iteration_plan.md",
-        "docs/writeup.md",
-        "docs/limitations.md",
-        str(REPORT),
-        "README.md",
-    ],
-)
-def test_links_lead_somewhere(name):
-    path = ROOT / name
-    for target in re.findall(r"\]\(([^)]+)\)", path.read_text()):
-        if target.startswith("http"):
-            continue
-        file, _, part = target.partition("#")
-        linked = (path.parent / file).resolve() if file else path
-        assert linked.exists(), target
-        if part:
-            titles = re.findall(r"^#+ (.+)$", linked.read_text(), re.M)
-            assert part in map(anchor, titles), target

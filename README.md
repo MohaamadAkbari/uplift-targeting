@@ -52,7 +52,7 @@ make data             # download the data and check its SHA-256
 make reproduce        # rebuild the results and compare them with the saved ones (about 3 minutes)
 ```
 
-`make reproduce` ends with one line per result, and names what it can't rebuild: the official scores, which take over half an hour, and
+`make reproduce` ends with one line per result, and names what it can't rebuild: the [official scores](CONTRIBUTING.md#check-the-official-scores), which take over half an hour, and
 the runs that happened once on purpose. `make help` lists every other command, and `make check` runs the tests.
 
 ## How it works
@@ -104,7 +104,7 @@ flowchart LR
 | `tests/` | Unit tests that run without the data |
 
 An AI assistant, Claude, played the project's manager and engineer. The business decisions and the official runs are mine
-([how it was made](docs/writeup.md#how-it-was-made)). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+([how it was made](docs/writeup.md#how-it-was-made)). What is in the release: [CHANGELOG.md](CHANGELOG.md). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence and data
 
@@ -114,10 +114,11 @@ E-Mail Analytics and Data Mining Challenge, and `make data` downloads it from th
 education. Nicholas Radcliffe's winning entry to that challenge first treated it as an uplift problem.
 
 ```bibtex
-@software{akbari_uplift_targeting_2026,
-  author = {Akbari, Mohammad},
-  title  = {Uplift Targeting: Retention campaign targeting with uplift modelling},
-  year   = {2026},
-  url    = {https://github.com/MohaamadAkbari/uplift-targeting}
+@software{akbari_uplift_targeting_2027,
+  author  = {Akbari, Mohammad},
+  title   = {Uplift Targeting: Retention campaign targeting with uplift modelling},
+  year    = {2027},
+  version = {1.0.0},
+  url     = {https://github.com/MohaamadAkbari/uplift-targeting}
 }
 ```

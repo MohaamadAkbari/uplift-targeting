@@ -21,6 +21,7 @@ EXPLAINED = {
         "1.2": "worked out in the sentence: 30% / (30% - 5%)",
     },
     "docs/writeup.md": {},
+    "CHANGELOG.md": {"2027": "the date of the release"},
     "README.md": {"3.10": "the oldest Python that works, from pyproject.toml"},
 }
 LONGEST = {"docs/iteration_plan.md": 1_000, "docs/writeup.md": 850, "README.md": 1_200}  # words: about two pages
@@ -83,7 +84,7 @@ def one_line(name):
     return " ".join((ROOT / name).read_text().replace("> ", "").replace("**", "").split())
 
 
-@pytest.mark.parametrize("name", ["README.md", "docs/writeup.md", "docs/model_card.md"])
+@pytest.mark.parametrize("name", ["README.md", "CHANGELOG.md", "docs/writeup.md", "docs/model_card.md"])
 def test_the_verdict_is_quoted_with_everything_that_belongs_to_it(name):
     """D116: the interval, "no evidence of a difference" and random targeting, straight from the judge's numbers."""
     judged = json.loads((ROOT / "reports" / "evaluation.json").read_text())["main"]["profit"]["AIPW"]["differences"]
@@ -115,3 +116,42 @@ def test_the_failure_comes_first():
 def test_an_ai_assistants_part_is_said():
     assert "An AI assistant, Claude, played" in one_line("docs/writeup.md")
     assert "An AI assistant, Claude, played" in one_line("README.md")
+
+
+# --- links and the version --------------------------------------------------------------------------------------------
+
+DOCUMENTS = sorted(
+    str(path.relative_to(ROOT))
+    for pattern in ("*.md", "docs/**/*.md", "reports/*.md", "data/*.md", ".github/*.md")
+    for path in ROOT.glob(pattern)
+)
+
+
+def anchor(title):
+    title = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", title)  # a link in a heading counts as its words
+    return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+
+
+@pytest.mark.parametrize("name", DOCUMENTS)
+def test_links_lead_somewhere(name):
+    path = ROOT / name
+    text = re.sub(r"```.*?```", "", path.read_text(), flags=re.S)
+    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+        if target.startswith("http"):
+            continue
+        file, _, part = target.partition("#")
+        linked = (path.parent / file).resolve() if file else path
+        assert linked.exists(), target
+        if part:
+            assert part in map(anchor, re.findall(r"^#+ (.+)$", linked.read_text(), re.M)), target
+
+
+def test_every_document_is_looked_at():
+    assert {"README.md", "CHANGELOG.md", "docs/decisions/0001-economics.md", "data/README.md"} <= set(DOCUMENTS)
+
+
+def test_the_release_has_one_version():
+    version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M).group(1)
+    newest = re.search(r"^## ([\d.]+)", (ROOT / "CHANGELOG.md").read_text(), re.M).group(1)
+    cited = re.search(r"version = \{([^}]+)\}", (ROOT / "README.md").read_text()).group(1)
+    assert version == newest == cited
