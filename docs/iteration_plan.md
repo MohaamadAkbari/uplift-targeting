@@ -28,7 +28,7 @@ interval. It is read once, two weeks after the emails.
 
 | The interval is | Decision | What comes next |
 | --- | --- | --- |
-| Below zero | **Drop the discount** | Does the email pay without it? In 2008 it earned $0.079 per customer. Seeing that takes about 4 such campaigns, read together. If it pays, test a budget above 30% |
+| Below zero | **Drop the discount** | Does the email pay without it? In 2008 it earned $0.079 per customer [+$0.007, +$0.144]. Seeing that takes about 4 such campaigns, read together. If it pays, test a budget above 30% |
 | Above zero | **Keep it** | Would a smaller discount do as well? Test 5% against 10% |
 | Across zero: not settled | **Drop it,** because it is a cost that hasn't been shown to pay | The same as "drop". Don't add customers until the answer looks clear: that makes false answers more likely |
 

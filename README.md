@@ -30,13 +30,16 @@ what broke on the way, and what comes next.
 A real randomised email test from 2008 with 64,000 customers, and illustrative costs: a 30% margin, $0.10 per email and a 10% discount
 for emailed buyers. Profit is per customer, against sending nothing, with 95% intervals.
 
-- **Emailing everyone doesn't pay.** The email brings purchases (+0.50 percentage points [+0.35, +0.64]), but profit changes by −$0.046
-  [−$0.108, +$0.009]: no evidence of a gain ([preliminary check](reports/preliminary_check.md)).
+- **Emailing everyone doesn't pay, with the discount we assumed.** The email brings purchases (+0.50 percentage points [+0.35, +0.64]),
+  but profit changes by −$0.046 [−$0.108, +$0.009]: no evidence of a gain. **The real 2008 emails had no discount,** and counted that way
+  they earned +$0.079 [+$0.007, +$0.144] ([preliminary check](reports/preliminary_check.md)).
 - **Uplift targeting has no proven gain** over the response model or random targeting, and misses its target with all five random seeds.
-  The test could detect a gap of about $0.050, so a smaller gain could still exist ([evaluation](reports/evaluation.md)).
+  The test could detect a gap of about $0.050, so a smaller gain could still exist. Without the discount there is no evidence of a
+  difference from the response model either: −$0.0016 [−$0.0400, +$0.0390] ([evaluation](reports/evaluation.md)).
 - **No evidence that choosing the email per customer helps:** −$0.006 [−$0.026, +$0.012] against a random choice between the men's and
   the women's email ([decision layer](reports/decision_policy.md)).
-- **Next, test the discount and not another model.** It must bring 1.5 times as many purchases to pay for itself
+- **Next, test the discount and not another model.** Nobody has measured what it does. It must bring 1.5 times as many
+  purchases to pay for itself
   ([iteration plan](docs/iteration_plan.md)).
 
 ## Reproduce it

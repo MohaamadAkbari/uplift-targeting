@@ -39,6 +39,8 @@ Judged once, on scores from models that never saw the customer. Profit in USD pe
 - **Ranking:** the Qini coefficient on profit is −0.0053 [−0.0247, +0.0145]. Zero is what a random order would score.
 - **Stability:** the target is missed with all five random seeds. The estimates run from +$0.003 to +$0.038.
 - **What the test could see:** a difference of about $0.050 per customer or more, with 80% power.
+- **Without the discount:** the 2008 emails carried no discount; it is an assumption. Without it, uplift against the response model is
+  −$0.0016 [−$0.0400, +$0.0390], and emailing everyone earned +$0.079 [+$0.007, +$0.144] ([preliminary check](../reports/preliminary_check.md)).
 
 ## Intended use
 
