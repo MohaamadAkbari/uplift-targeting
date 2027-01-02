@@ -106,6 +106,23 @@ def test_choosing_the_email_is_quoted_as_no_evidence(name):
     assert interval in after[:45] and "o evidence that choosing" in before[-160:]
 
 
+@pytest.mark.parametrize("name", ["README.md", "docs/writeup.md", "docs/model_card.md"])
+def test_the_results_without_the_assumed_discount_are_there(name):
+    """D174: a reader must learn that the discount is ours, and what both headline results are without it."""
+    report = (ROOT / "reports" / "preliminary_check.md").read_text()
+    row = re.search(r"^\| \*\*Any email\*\* \|.*", report, re.M).group(0)
+    earned = [float(number) for number in re.findall(r"[+-][\d.]+", row.split("|")[-2])]
+    judged = json.loads((ROOT / "reports" / "evaluation.json").read_text())["no_discount"]["profit"]
+    text = one_line(name)
+    assert " ".join(money(earned, 3)) in text
+    assert " ".join(money(judged["differences"]["response"], 4)) in text
+    assert re.search(r"2008 emails (had|carried) no discount", text)
+
+
+def test_the_iteration_plan_gives_the_interval_of_what_the_email_earned():
+    assert "$0.079 per customer [+$0.007, +$0.144]" in one_line("docs/iteration_plan.md")
+
+
 def test_the_failure_comes_first():
     first = (ROOT / "docs" / "writeup.md").read_text().split("\n\n")[1]
     assert first.startswith("**The verdict is FAIL.**")

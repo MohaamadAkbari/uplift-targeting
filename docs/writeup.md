@@ -17,11 +17,14 @@ Because many of them would have bought anyway, and now they get a discount too. 
 | Persuadable | Turns a non-buyer into a buyer | +$23.17 |
 | Sure thing | Gives a discount to someone who was going to buy | −$11.74 |
 
-Nobody can see which type a customer is, because each one either got the email or didn't. But a randomised test shows how similar
-customers differ with and without it. That difference is called uplift, and the model ranks customers by it.
+Nobody can see which type a customer is. But a randomised test shows how similar customers differ with and without the email. The model
+ranks them by that difference, called uplift.
 
-It matters here because **emailing everyone doesn't pay.** The email clearly brings purchases: +0.50 percentage points [+0.35, +0.64].
-But profit changes by −$0.046 per customer [−$0.108, +$0.009], which is no evidence of a gain.
+Here **emailing everyone doesn't pay, with the discount we assumed.** It brings purchases (+0.50 percentage points [+0.35, +0.64]), but
+profit changes by −$0.046 per customer [−$0.108, +$0.009]: no evidence of a gain.
+
+**The real 2008 emails had no discount,** and counted that way they earned +$0.079 [+$0.007, +$0.144]. The verdict doesn't depend on
+it: without the discount, the model's gap to the likeliest buyers is −$0.0016 [−$0.0400, +$0.0390].
 
 ## How the test was protected from us
 
@@ -31,12 +34,10 @@ rules took its place:
 - **The rules came first.** The [protocol](decisions/0003-evaluation-protocol.md) fixed the target, the budget and the candidates
   before any model ran. If one letter changes, the judging code refuses to run.
 - **Nobody is scored by a model that has seen them.** Choosing a model happens inside the training data only.
-- **One run.** The code was rehearsed on shuffled data and reviewed. Then it judged the real scores once, and it won't run again
-  without a written reason.
+- **One run.** The code was rehearsed on shuffled data and reviewed. Then it judged the real scores once.
 - **The words for a failure were written before the result,** so they couldn't be softened.
 
-The target is also missed with all five random seeds. The test could detect a gap of about $0.050 per customer, so a smaller gain could
-still exist: "no evidence" doesn't mean "no effect".
+All five random seeds miss the target. The test could detect a gap of about $0.050 per customer, so a smaller gain could still exist.
 
 ## What broke on the way
 
@@ -51,22 +52,23 @@ still exist: "no evidence" doesn't mean "no effect".
 A batch job that writes each campaign's list, a budget simulator, a small API, one Docker image, and monitoring against a permanent
 control group. **After the verdict, this is a demonstration:** every list and every answer says that the policy failed its test.
 
-A second question had a similar answer. There is no evidence that choosing between the men's and the women's email for each customer
-helps: −$0.006 per customer [−$0.026, +$0.012].
+There is also no evidence that choosing between the men's and the women's email for each customer helps: −$0.006 per customer [−$0.026,
++$0.012].
 
 ## What comes next
 
 **Not a better model on the same data.** It has been judged on once, and a gain of $0.02 per customer would take about 400,000
-customers to see. The bigger question is whether the discount pays at all: it must bring 1.5 times as many purchases to cover its cost.
+customers to see. The bigger question is whether a discount pays at all: nobody has measured it, and it must bring 1.5 times as many
+purchases.
 
-The [iteration plan](iteration_plan.md) tests that on customers picked at random: 9,600 with the discount and 9,600 without. If the
-discount is useless, one campaign drops it 82% of the time.
+The [iteration plan](iteration_plan.md) tests that on random customers: 9,600 with the discount and 9,600 without. One campaign drops a
+useless discount 82% of the time.
 
-**The lesson for the next project:** ask how small a gain the data can show before building anything that looks for it.
+**The lesson:** ask how small a gain the data can show before building anything to find it.
 
 ## How it was made
 
-An AI assistant, Claude, played two roles: a manager, who wrote the briefs and reviews, and an engineer, who wrote the code and the
+An AI assistant, Claude, played both the manager, who wrote the briefs and reviews, and the engineer, who wrote the code and the
 documents, including this one. I made the business decisions, ran the official runs on my own computer, and merged each pull request.
 One assistant in both roles isn't an independent review, so the project relies on checks that anyone can run, such as `make reproduce`.
-See also the [decision log](decision_log.md) and the [limitations](limitations.md).
+See also the [limitations](limitations.md).

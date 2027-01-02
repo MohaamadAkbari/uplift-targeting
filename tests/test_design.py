@@ -191,6 +191,29 @@ def test_the_break_even_point_makes_the_two_emails_earn_the_same():
     assert break_even(ECON.with_discount(0.15)) == pytest.approx(2.0)
 
 
+@pytest.mark.parametrize(
+    "counts",
+    [
+        (300, 200, 100, 9_600),  # more buyers than customers
+        (100, 9_600, 300, 200),
+        (-5, 9_600, 100, 9_600),
+        (100, 9_600, -5, 9_600),
+        (0, 0, 100, 9_600),  # an empty group
+        (100, 9_600, 0, 0),
+        (0.0125, 9_600, 100, 9_600),  # a rate instead of a count
+        (float("nan"), 9_600, 100, 9_600),
+    ],
+)
+def test_impossible_counts_are_refused(counts):
+    with pytest.raises(ValueError, match="whole numbers"):
+        decide_discount(*counts, ECON)
+
+
+@pytest.mark.parametrize(("counts", "answer"), [((0, 9_600, 0, 9_600), NOT_SETTLED), ((50, 50, 0, 50), KEEP)])
+def test_the_extreme_counts_that_can_happen_are_read(counts, answer):
+    assert decide_discount(*counts, ECON) == answer
+
+
 def test_the_rule_by_hand():
     """1.2% against 1.5 x 1.0%: a difference of -0.3 points, with a standard error of 0.1884 points."""
     difference, low, high = discount_interval(120, 10_000, 100, 10_000, 1.5)
@@ -237,7 +260,7 @@ def test_the_iteration_plan_says_what_the_design_found(made):
     small, today, large = made.controls
     for sentence in (
         f"with the discount, half men's and half women's | {made.per_group:,} |",
-        f"In 2008 it earned ${made.email_profit:.3f} per customer.",
+        f"In 2008 it earned ${made.email_profit:.3f} per customer",
         f"Seeing that takes about {made.email_profit_campaigns} such campaigns",
         f"drops a useless discount {made.discount[1.0][DROP]:.0%} of the time",
         f"{made.budget_per_group:,} in each group, and a {made.budget_drops:.0%} chance",

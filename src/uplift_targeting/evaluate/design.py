@@ -149,6 +149,11 @@ def discount_interval(bought_with, n_with, bought_without, n_without, multiple: 
 
 def decide_discount(bought_with: int, n_with: int, bought_without: int, n_without: int, econ: Economics) -> str:
     """The rule in D163, set before any such campaign exists. If it isn't settled, the discount is dropped too."""
+    for bought, customers in ((bought_with, n_with), (bought_without, n_without)):
+        if not (bought == bought // 1 and customers == customers // 1 and 0 <= bought <= customers and customers > 0):
+            raise ValueError(
+                f"{bought} buyers among {customers} customers: give whole numbers, and no more buyers than customers"
+            )
     _, low, high = discount_interval(bought_with, n_with, bought_without, n_without, break_even(econ))
     return DROP if high < 0 else KEEP if low > 0 else NOT_SETTLED
 
